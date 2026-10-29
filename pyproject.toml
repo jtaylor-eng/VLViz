@@ -1,0 +1,21 @@
+[project]
+name = "vlviz"
+version = "0.1.0"
+description = "Perceptual Encoding Interpretability Framework for VLMs"
+readme = "README.md"
+authors = [
+    { name = "Jack Taylor", email = "taylor.3781@osu.edu" }
+]
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+vlviz = "vlviz:main"
+
+[build-system]
+requires = ["uv_build>=0.12.5,<0.13.0"]
+build-backend = "uv_build"
+
+[tool.uv-build]
+source-dense = false
+sources = ["vlviz"]

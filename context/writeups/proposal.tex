@@ -1,0 +1,270 @@
+\documentclass[11pt]{article}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage[margin=1in]{geometry}
+\usepackage{listings}
+
+% Standard package includes
+\usepackage{times}
+\usepackage{latexsym}
+
+% For proper rendering and hyphenation of words containing Latin characters (including in bib files)
+\usepackage[T1]{fontenc}
+\usepackage{float}
+
+% For Vietnamese characters
+% \usepackage[T5]{fontenc}
+% See https://www.latex-project.org/help/documentation/encguide.pdf for other character sets
+
+% This assumes your files are encoded as UTF8
+\usepackage[utf8]{inputenc}
+
+% This is not strictly necessary, and may be commented out,
+% but it will improve the layout of the manuscript,
+% and will typically save some space.
+\usepackage{microtype}
+
+% This is also not strictly necessary, and may be commented out.
+% However, it will improve the aesthetics of text in
+% the typewriter font.
+\usepackage{inconsolata}
+
+%Including images in your LaTeX document requires adding
+%additional package(s)
+\usepackage{graphicx}
+\usepackage{makecell}
+\usepackage{adjustbox}
+\usepackage{makecell}
+\usepackage[table]{xcolor}
+\usepackage{booktabs}
+\usepackage{pifont}
+
+\usepackage[backend=biber]{biblatex}
+\addbibresource{references.bib}
+\usepackage{graphicx} % Required for inserting images
+\title{Problem Statement \\[0.5em] Recognize, Reconstruct, Verbalize: An Architectural Atlas for Where Multimodal Models Encode Perceptual Information}
+\author{Jack Taylor}
+\date{October 2026}
+
+\begin{document}
+\maketitle
+    
+\section{Introduction}
+While the recent SOTA LLMs are dominated by decoder-only, mixture-of-experts transformers, multimodal model architectures have shown no such convergence. Early multimodal architectures were commonly modular, late fusion designs \cite{liu2023visual} which connect a pretrained vision encoder to an LLM via a projection layer. Recently focus has partly shifted to unified models which are capable of handling numerous modalities or tasks within a single framework. Multimodal architectures are further partitioned by output task(s), sequence mixing (linear vs causal vs bidirectional attention), continuous token discretization, etc. It can be reasonably inferred each of these axes have significant effect on the interpretability of perceptual information. Many related works in perceptual encoding interpretation do not evaluate on a sufficiently diverse set architectures. 
+
+This presents an opportunity to explore trends in how various architectural decisions lead to models capacity to effectively encode perceptual information. The work will \textbf{(a)} indicate a taxonomy for describing the architectural makeup of models; \textbf{(b)} establish a framework for determining where and to what qualitative effect is perceptual information encoded; and \textbf{(c)} utilize this framework in a set of experiments, sweeping such architectural decisions to illuminate an atlas for the interpretability of perceptual information present in multimodal models. Using the measurement framework as described below, we will be able to locate the transition from perceptual to language-accessible representations and where information is lost. 
+  
+\section{Measurement Framework}
+The three readouts we will evaluate are semantic recoverability ("recognize"), dense recoverability ("reconstruct") and verbalizability. Using the concept of probing and tuned lenses, we can adapt small components to interpret latent representations. We will primarily evaluate \textbf{tokens} but note this formulation can easily be extended more generally to \textbf{activations} (pooled readouts). 
+Namely:
+\begin{itemize}
+  \item \textbf{Semantic Recoverability}: Take tokens within known bounding boxes surrounding classes, predict object classes given token representations, train probe using logistic regression objective.
+  \item \textbf{Dense Reconstruction}: Train another probe to reconstruct the RGB pixels from the latent token representation.
+  \item \textbf{Verbalizability}: Train a tuned logit lens \cite{he2026vislens}, apply it to within ground truth bounding boxes to determine whether object class is within top-k decoded tokens. 
+\end{itemize}
+
+The reason tokens will be the main focus of the study is because tokens allow us to evaluate where in a sequence is information encoded. For example, a reasonable hypothesis could be \textit{under causal attention, recoverability rises with raster position; wheras with bidirectional attention it is flat}. It is worth noting though that the framework should be developed generally as some models are blind to temporal or spatial information (some SSMs, axis 4), some modules do not include tokens (some diffusion modules, axis 2) and some models are completely tokenizer free \cite{hwang2025dynamic}. For added robustness, more objectives may be added to the framework (e.g. relative depth for dense reconstruction; J-Lens \cite{marks2026verbalizable} instead of tuned lens for verbalizability), but the current set should be decently sufficient to evaluate encoded information. In addition to early vs late token representations in a given layer, trends as the signal propagates through successive layers will also be analyzed.
+
+\section{Axes of the Multimodal Model Architectural Landscape}
+\begin{table}[H]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.1}
+\setlength{\tabcolsep}{4pt}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.0cm} L L >{\raggedright\arraybackslash}p{2.2cm}@{}}
+\toprule
+\textbf{Axis} & \textbf{Values compared} & \textbf{Representative models} & \textbf{Co-varies with} \\
+\midrule
+A1 \newline Input integration
+  & Modular (frozen LLM) vs.\ Unified (LLM trained jointly with vision).
+    \newline \emph{Between the two: modality-specific weights inside a trained backbone.}
+  & Modular: LLaVA-1.5 stage~1.
+    \newline Expert weights: CogVLM.
+    \newline Unified: Qwen3-VL, InternVL3.5, NEO.
+  & A7 (encoder-free $\Rightarrow$ Unified) \\
+\addlinespace[2pt]
+A2 \newline Output
+  & Understanding only vs.\ Generation.
+    \newline \emph{A2a objective: next-token vs.\ diffusion/flow.}
+    \newline \emph{A2b coupling: shared vs.\ separate visual streams.}
+  & Und.\ only: Qwen3-VL, NEO.
+    \newline Shared: Show-o2, Chameleon.
+    \newline Separate: BAGEL, Janus-Pro, SenseNova-U1.
+  & A3, A4 \\
+\addlinespace[2pt]
+A3 \newline Representation
+  & Continuous vs.\ discrete visual tokens.
+    \newline \emph{Quantization loss vs.\ token-ID interface; quantization depth (RVQ levels).}
+  & Continuous: most M2T models, BAGEL.
+    \newline Discrete: Chameleon, Emu3.5, LongCat-Next (RVQ).
+  & A7 (discrete tokenizers are usually reconstruction-trained), A2 \\
+\addlinespace[2pt]
+A4 \newline Sequence mixing
+  & Causal vs.\ bidirectional attention within the image.
+    \newline \emph{Mixer type: full attention vs.\ linear attention / SSM (context held in a recurrent state).}
+  & Causal: Qwen3-VL, Chameleon.
+    \newline Bidirectional: NEO, BAGEL.
+    \newline Mixed by layer: Gemma-4.
+    \newline Hybrid mixer: Qwen3.6, Nemotron-3-Nano-Omni.
+  & A2a (token-by-token image generation forces causal) \\
+\addlinespace[2pt]
+A5 \newline Token compression
+  & Pixels per token.
+    \newline \emph{Ratio at fixed resolution vs.\ budget at fixed ratio; mechanism: pixel shuffle, pooling, resampler.}
+  & Pixel shuffle: InternVL3.5, Llama-4.
+    \newline Avg.\ pooling: Gemma-4.
+    \newline Resampler: MiniCPM-o-4.5.
+    \newline Routed: InternVL3.5-Flash.
+  & Resolution, OCR data share \\
+\addlinespace[2pt]
+A6 \newline Continual injection
+  & Input layer only vs.\ visual signal re-injected deeper.
+    \newline \emph{DeepStack, per-layer embeddings, per-layer visual experts.}
+  & Input only: Qwen2.5-VL, NEO.
+    \newline DeepStack: Qwen3-VL, Qwen3-Omni.
+    \newline Per-layer emb.: Gemma-4-E4B.
+    \newline Visual expert: CogVLM.
+  & DeepStack exists only in the Qwen3-VL lineage \\
+\addlinespace[2pt]
+A7 \newline Encoder prior
+  & None (raw patches) / reconstruction (VAE, VQ, MAE) / self-supervised (DINO) / language-aligned (CLIP, SigLIP) / multi-teacher (RADIO).
+    \newline \emph{Encoder frozen vs.\ trained.}
+  & None: NEO, SenseNova-U1, EVEv2.
+    \newline Reconstruction: Chameleon, Transfusion.
+    \newline Language-aligned: Qwen3-VL, BAGEL, Janus-Pro.
+    \newline Multi-teacher: Nemotron-3-Nano-Omni.
+  & A1, A3 \\
+\bottomrule
+\end{tabularx}
+\caption{Architectural axes that may determine where a multimodal model encodes perceptual information. Early and mid fusion in the taxonomy of \textcite{nmm2026roadmap} are merged into \emph{Unified}, and late fusion becomes \emph{Modular}. The last column lists axes or factors that change together in released models, which is why single cross-model comparisons cannot isolate one axis.}
+\label{tab:axes}
+\end{table}
+
+\section{Hypotheses}
+\begin{enumerate}
+    \item Verbalizability is closely tied to semantic recoverability but semantic reconstruction ability manifests just before verbalizability.
+    \item Capacity to reconstruct with dense objective worsens with depth (layers) while semantic \& consequently verbalizability improves.
+    \item Semantic information is much more compressible than dense. Semantic information will be largely pooled in a subset of positions, dense encodings will be more dispersed. 
+    \item Models trained with next token prediction (NTP) objectives on perceptual tokens have less rich encodings for both semantic and dense tasks to models trained with diffusion as much of the NTP capacity is dedicated to predicting next token rather than understanding the perceptual prefix.
+    \item Models trained to generate perceptual modalities in addition to text better encapsulate dense information than models trained to just generate text. 
+    \item Language aligned encoders verbalize earlier while reconstruction aligned better reconstruct dense information.
+    \item Continual injection methods like DeepStack slow the decay of dense reconstruction performance.
+\end{enumerate}
+
+\section{Implications}
+The capacity to verbalize information has proven to be generally useful in mechanistic interpretability and extending to perception is not a new idea \cite{he2026vislens} \cite{esmaeilkhani2026preserving}. More than this, many works have pointed out semantic vs dense tradeoffs in various architectures and training objectives \cite{kaduri2024whatsimage} \cite{simeoni25dinov3}. So, the novelty of this work is its taxonomic breadth, measuring both semantic and dense capacity and the experiments robustness to confounds. As far as I have found there are no works which seek to interpret the quality of perceptual encodings in as nearly a diverse set of architectures. In addition to this, the proposed framework is extensible to easily include more evaluation techniques or add future emergent architectural axes to the study. Each of the three measurement framework tasks are crucial for quality interpretable world models.
+
+\section{Scope}
+A core set of experiments will be indicated to run the framework over each architectural axis. For robustness, each axis should have at least 2 experiments. The first being a comparison between two sufficiently trained open weight models with minimal confounds. E.g. HiDream-O1-Image starts from pretrained Qwen3-VL weights and extends it with a generation objective. Such an example can be used to isolate \textit{Understanding vs. Generation} \cite{bai2025qwen3vl} \cite{cai2026hidreamo1}. The second experiment type will be from a testbed: training from scratch and controlling for as much as possible in training formulation to isolate architectural effect. Once the framework is developed, much of the work will be plumbing for evaluating on open weight models, the testbed will encapsulate much of the compute and machine learning work.
+
+The measurement framework mostly gives an answer for \textbf{where} perceptual information is encoded, and the architectural sweep provides the work with enough breadth to be standalone. But once we have a developed answer to where, we can further develop this understanding by exploring \textbf{causality} i.e. whether the encoded information is capable of being used \cite{fu2025hidden}. This will give an answer to what the readouts mean for the output, but this question can only be answered after we understand the where.
+\printbibliography
+
+\appendix
+\section{Axes Descriptions} 
+The below is a rough draft for more developed descriptions of the architectural axes to be used in the report.
+
+\subsection{Understanding vs. Generation}
+Understanding perceptual information is a different set of capabilities than being able to generate it. Some recent models choose to isolate these capabilities, allowing for expert like modules. A core element of this distinction is their related training objectives: Next Token Prediction and Diffusion.
+
+\subsection{Backbone Weight Sharing}
+Traditional models, much of which recent perceptual interpretability methods validate on exclusively, are classified as modular or late fusion techniques. These models incorporate distinct, per modality feature encoders. Often these models (LLaVa style) project tokens from non language modalities into the hidden dimension of a pretrained LLM. This creates a multimodal model capable of generating text, and the LLM may be extended through grafted heads to support different output modalities. However, recent research philosophy favors unified architectures i.e. those that incorporate a backbone capable of processing all supported modalities. 
+
+\subsection{Continuous vs. Discrete Representations}
+Language models typically translate into tokens using a closed, discrete vocabulary tokenizer meaning each input text token has a distinct representation. Image patches are naturally continuous, meaning they cannot be cleanly discretized into a closed set of embeddings. Model architects choose between representing image patches discretely, which causes information to be lost, or by keeping the representations continuous thereby allowing a representation gap. 
+
+\subsection{Encoder Prior}
+In the case of modular networks which utilize distinct encoders per modality, perceptual encoders are trained from a sophisticated set of architectures and objectives. CLIP (and variants like SigLIP) feature contrastive loss between image-text pairs. Foundation models like DINO (and consequently DINO v2, v3) are trained via an objective dually learning a teacher and student network where the student learns to encode local representation of an object to match the teachers global understanding of it. Masking is frequently used as another form of self supervision such as in the case of Masked Autoencoders and I/V Jepa.
+
+\subsection{Sequence Mixing}
+To allow for highly parallelizable training, text is often tokenized and modeled by decoder only transformers incorporating masks to maintain causality. This allows for all \{prefix, token\} pairs in a block to be trained on simultaneously. With an image, however, we can always patchify the entirety of the image, allowing for bidirectional attention over such patches without breaking causality since in inference time it is impossible to pass a truncated image. This allows for an architectural design decision whether to use bidirectional attention over such tokens. 
+
+\subsection{Token Compression}
+Multimodal models, particularly those that process multi-image, multi-turn and video inputs, can suffer computational explosion as perceptual information (and possibly redundancy) can dominate language. [gemma, internvl]
+
+\subsection{Continual Injection}
+Recent models such as Qwen-3VL utilize methods such as DeepStack to continually inject perceptual features into layers beyond just a projection from a visual feature encoder.
+
+\section{Prompts Used}
+Prompt:
+\begin{lstlisting}[breaklines=true, basicstyle=\ttfamily]
+Read: https://arxiv.org/pdf/2605.25343 ; https://nmm-roadmap.github.io/
+
+I want to conduct interpretability research surrounding how different MLLMs encode perceptual information as tokens.
+
+I want to understand where and how models encode this information based on architectural choices. So far I have this list of architectural choices which may impact this encoding (using the terminology of the towards native multimodal modeling paper):
+
+Whether the model is M2T, M2G, M2M
+Whether the model is early, mid, late fucion
+Whether the model uses continuous or discrete image tokens
+(if the model has visual generation capabilities) is this discrete NTP or diffusion objective.
+Whether the model applies something like deepstack to continually inject visual patches or if they are encoded once and left
+To understand trends on where these different types of models encode information we can evaluate token encodings at:
+
+layer by layer
+early vs mid vs late tokens
+We can split our ability to interpret a visual token into the following three categories:
+
+Sparse recoverability - train a probe to predict object class from GT CO BBs
+Dense recoverability - train a probe to reconstruct the unencoded patch, relative depth, or OCR info
+Language verbalization - use a tuned lens to predict object classes (can work on sparse (object classification) or dense (ocr)) info
+My request:
+
+Are there any other interesting architectural choices mentioned in the attached paper that may have high impact on where / how perceptual info is encoded?
+Are there any more interesting interpretability techniques we can use to better answer my research question?
+Look at the paper and the corresponding site to extend table 1 here to include columns to show whether the model is open weight and which boxes they check from my first bulleted list (+ anything indicated from request 1).
+\end{lstlisting}
+\\
+How I used:\\
+Gave me idea for front end prior and sequence mixing axes; introduced matched pairs experiment formulation to minimize confounds
+\\\\
+
+Prompt:
+\begin{lstlisting}[breaklines=true, basicstyle=\ttfamily]
+Looks good, I think the matched pairs idea. Now I have this running set of experiment ideas given the architectural axes. For each example below, we can pick tokens, activations to run the recover, reconstruct, and verbalize probes:
+ - Separate vs shared understanding & generation representations: Send the same image through both the understanding and generation experts / streams for the models BAGEL-7B-MoT & SenseNova-U1-8B-MoT.
+ - Compression: compare Gemma 4, InternVL3.5-Flash as different image token compression ratios
+ - Front end prior: Feed the same image through  different encoders (siglip, clip, dino) and pass representation to downstream model (Janus-Pro-7B?). For a from scratch experiment I can train a LLaVa style model from scratch which each of these uninitialized encoders to get a controlled experiment. These two double as comparison between early/mid and late fusion.
+ - Deepstacking / Continual injection: zero injections at different deepstack layers in qwen3-vl. may be more controlled than comparing qwen3-vl to qwen2.5-vl since there are other architectural choices, but can do both.
+ - M2T vs M2M: compare Qwen3-VL-8B with HiDream-O1-Image which adds image gen capabilities to Qwen3-VL-8B. Same thing for NEO and SenseNova-U1.
+ - Continuous vs Discrete: ???
+ - Output NTP vs diffusion: ???
+
+Notes / thoughts:
+ - These axes have a lot of overlap. some proposed pairs above are implicitly assuming other parts of the architecture, which if switched, may affect the result. (things like: front end prior may have a different effect depending on fusion type, separate generation heads, etc.). For slightly more robustness many of the above axes have 2 examples per, but the point still stands 
+ - Some pairs I do not have a great idea for ({M2T, M2G}; {M2G; M2T}; {early/mid; late fusion}; continuous vs discrete representations, output as NTP or diffusion). Its ok to not use the exact language from the towards native multimodal modeling paper; Im fine determining things like M2G vs M2T as out of scope. 
+ - Causal tests can be added to any experiment to determine whether the the model is able to use the representations after it is determined where the model encodes the semantic / dense / verbalizable 
+
+Request:
+ - Respond to my proposed experiments and notes / thoughts section.
+ - Give some insight into how I can organize the fact that many axis overlap; and there may be training confounding between different models.
+ - Are there any experiments you'd add to the list given the areas I have little ideas for.
+\end{lstlisting}
+\\
+How I used:\\
+Response will mostly be more useful for the experiment plan section of the project, but it provided more insight into model pairs which provide minimal confounds as potential experiments.
+\\\\
+
+Prompt:
+\begin{lstlisting}[breaklines=true, basicstyle=\ttfamily]
+Given this updated list of multimodal architecture axes [... pasted A1 ...] Please draft the axis table in latex
+\end{lstlisting}
+\\
+How I used:\\
+Generated table 1, I copied it with few changes. I know it is a large section of content, but it is mostly an organization of what I wrote independently in A1 and connects them to the \textbf{Representative models} section from the An paper. I'm happy with its content.
+\\\\
+
+Prompt:
+
+\begin{lstlisting}[breaklines=true, basicstyle=\ttfamily]
+Give me some good titles for this research project
+\end{lstlisting}
+\\
+How I used:\\
+Generated a similar title to the one used at the top of the problem statement. I think it captures the idea well.
+\\\\
+
+\end{document}
+
