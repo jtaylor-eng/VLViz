@@ -7,7 +7,13 @@ authors = [
     { name = "Jack Taylor", email = "taylor.3781@osu.edu" }
 ]
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "accelerate>=1.15.0",
+    "pillow>=13.0.0",
+    "requests>=2.34.2",
+    "torch>=2.15.0",
+    "transformers>=5.21.1",
+]
 
 [project.scripts]
 vlviz = "vlviz:main"
@@ -15,7 +21,3 @@ vlviz = "vlviz:main"
 [build-system]
 requires = ["uv_build>=0.12.5,<0.13.0"]
 build-backend = "uv_build"
-
-[tool.uv-build]
-source-dense = false
-sources = ["vlviz"]

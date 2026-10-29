@@ -10,4 +10,4 @@ wheels/
 .venv
 
 #large pdfs
-./context/model_refs/ 
+/context/model_refs/ 
