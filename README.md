@@ -1,5 +1,5 @@
 # Structure
-jack-taylor@jack-taylor-B650-EAGLE-AX:~/Desktop/projects/VLViz$ tree -I '*.pyc|*.gz|*.whl|__pycache__'
+```text
 .
 ├── context
 │   ├── model_refs
@@ -22,6 +22,7 @@ jack-taylor@jack-taylor-B650-EAGLE-AX:~/Desktop/projects/VLViz$ tree -I '*.pyc|*
 └── uv.lock
 
 12 directories, 8 files
+```
 
 # Description of Structure
 * context/writeups - description of project and goals
