@@ -1,0 +1,21 @@
+#!/bin/bash
+#SBATCH --account=PAS2836
+#SBATCH --partition=debug-nextgen
+#SBATCH --gpus-per-node=1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=64G
+#SBATCH --time=0:45:00
+#SBATCH --output=/fs/scratch/PAS2836/jacktaylor/vlviz_runs/logs/%x_%j.log
+# usage: sbatch -J <name> slurm/run.sh <model dir under models/> [vlviz run args]
+set -euo pipefail
+SCRATCH=/fs/scratch/PAS2836/jacktaylor
+REPO=${REPO:-$SCRATCH/VLViz}
+MODEL=$1
+shift
+test -z "$(git -C "$REPO" status --porcelain)" || { echo "dirty tree in $REPO"; exit 1; }
+echo "sha $(git -C "$REPO" rev-parse HEAD)  model $MODEL  args $*"
+nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 VLVIZ_DATA=$SCRATCH/vlviz_data PYTHONUNBUFFERED=1
+cd "$TMPDIR"
+"$REPO/models/$MODEL/.venv/bin/vlviz" run --adapter "$REPO/models/$MODEL/adapter.py:make" --out "$SCRATCH/vlviz_runs" "$@"
+nvidia-smi --query-gpu=memory.used --format=csv

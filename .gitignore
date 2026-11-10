@@ -12,3 +12,4 @@ wheels/
 #large pdfs
 /context/model_refs/ 
 COCO2017VAL/
+runs/

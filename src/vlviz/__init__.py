@@ -1,2 +1,3 @@
-def main() -> None:
-    print("Hello from vlviz!")
+from vlviz.cli import main
+
+__all__ = ["main"]
