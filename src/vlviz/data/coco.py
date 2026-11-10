@@ -12,8 +12,8 @@ from torch import Tensor
 
 SIZES = {"train": 3000, "val": 1000, "test": 1000}
 
-# Extra surface forms accepted by the verbalizability readout, on top of the class name.
-# Hand-written starting point: replace with the VisLens synonym table once checked.
+# Synonym fallback for the verbalizability readout: used only when the class name itself is
+# decoded nowhere in the image. Hand-written; the VisLens paper does not publish its table.
 SYNONYMS = {
     "person": ["man", "woman", "people", "boy", "girl", "child", "player"],
     "bicycle": ["bike"],
@@ -71,7 +71,7 @@ class Coco:
         coco = json.loads((self.root / "annotations" / "instances_val2017.json").read_text())
         cats = sorted(coco["categories"], key=lambda c: c["id"])
         self.names = [c["name"] for c in cats]
-        self.words = [[n, *SYNONYMS.get(n, [])] for n in self.names]
+        self.synonyms = [SYNONYMS.get(n, []) for n in self.names]
         cat_idx = {c["id"]: i for i, c in enumerate(cats)}
 
         self.images = {im["id"]: im for im in coco["images"]}

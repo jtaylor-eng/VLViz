@@ -111,6 +111,7 @@ def run(adapter: Adapter, cfg: Config) -> Path:
             if st.boxes is not None:
                 cells = st.boxes.to(dev).float()
                 t["labels"], inst = geometry.box_labels(cells, boxes, classes)
+                t["inst"], t["n_inst"], t["image_id"] = inst, len(classes), sample.image_id
                 if cfg.control:
                     t["ctrl"] = control_labels(inst, len(classes), n_classes, sample.image_id, cfg.seed)
                 if do_dense:
@@ -143,7 +144,8 @@ def run(adapter: Adapter, cfg: Config) -> Path:
         dims = {s: acts[s].shape[-1] for s in sites}
 
         groups = []
-        sem = ctrl = lens = vocab_mask = None
+        sem = ctrl = lens = verbal = None
+        train_kl = []
         if do_sem:
             sem = LinearProbes(dims, n_classes).to(dev)
             groups.append({"params": sem.parameters(), "lr": cfg.lr_probe})
@@ -155,7 +157,11 @@ def run(adapter: Adapter, cfg: Config) -> Path:
             if len(lens.t):
                 groups.append({"params": lens.parameters(), "lr": cfg.lr_lens})
             vocab = lens_target(acts, tg).shape[-1]
-            vocab_mask = tuned_lens.class_vocab_mask(adapter.word_ids, data["train"].words, vocab, dev)
+            name_mask, syn_mask = tuned_lens.class_vocab_masks(
+                adapter.vocab(), data["train"].names, data["train"].synonyms, vocab, dev
+            )
+            verbal = (name_mask | syn_mask).any(1)  # classes with at least one matching vocab id
+            verbal_ids, verbal_rank = verbal.nonzero().squeeze(1), torch.cumsum(verbal, 0) - 1
         ridge = {}
         if do_dense:
             for s in sites:
@@ -186,6 +192,7 @@ def run(adapter: Adapter, cfg: Config) -> Path:
             order = list(range(len(data["train"])))
             random.Random(cfg.seed + ep).shuffle(order)
             t0 = time.time()
+            kl_sum, kl_n = 0.0, 0
             for i, j in enumerate(order):
                 enc, tg = prepare(data["train"][j], "none")
                 acts = forward(enc)
@@ -199,11 +206,14 @@ def run(adapter: Adapter, cfg: Config) -> Path:
                     if ep == 0 and s in ridge and t["valid"].any():
                         ridge[s].update(h[t["valid"]], t["pix"][t["valid"]])
                     if s in lens_sites and s != final:
-                        lens.backward(s, h, target, adapter.unembed)
+                        kl_sum, kl_n = kl_sum + lens.backward(s, h, target, adapter.unembed), kl_n + 1
                 if opt and ((i + 1) % cfg.accum == 0 or i + 1 == len(order)):
                     opt.step()
                     opt.zero_grad(set_to_none=True)
                 progress(f"train {ep}", i, len(order), t0)
+            if kl_n:
+                train_kl.append(round(float(kl_sum) / kl_n, 4))
+                print(f"[train {ep}] mean lens KL over sites and images: {train_kl[-1]}", flush=True)
             if ep == 0:
                 for r in ridge.values():
                     r.solve()
@@ -211,7 +221,7 @@ def run(adapter: Adapter, cfg: Config) -> Path:
             torch.save({**state, "ridge": {s: r.W for s, r in ridge.items()}, "epoch": ep + 1}, ckpt)
 
         # ---- eval --------------------------------------------------------------
-        meter, conf = Meter(), {}
+        meter, conf, scal = Meter(), {}, {}
         cls_hit, cls_cnt = {}, {}
 
         @torch.no_grad()
@@ -248,11 +258,26 @@ def run(adapter: Adapter, cfg: Config) -> Path:
                         logp = lens.logp(s, h, adapter.unembed)
                         every = torch.arange(h.shape[0], device=dev)
                         meter.add((*k, "lens", "kl"), every, tuned_lens.kl_per_token(logp, target))
-                        if labelled:
-                            hit = tuned_lens.topk_hit(logp[m], y, vocab_mask, cfg.topk).double()
-                            meter.add((*k, "lens", "topk_hit"), idx, hit)
-                            cls_hit[k] = cls_hit.get(k, 0) + torch.zeros(n_classes, device=dev, dtype=torch.float64).index_add_(0, y, hit)
-                            cls_cnt[k] = cls_cnt.get(k, 0) + torch.bincount(y, minlength=n_classes)
+                        mv = m & verbal[t["labels"].clamp(min=0)] if labelled else None
+                        if mv is not None and mv.any():
+                            # Hits are scored on tokens of verbalizable classes only. The control
+                            # asks for a different (verbalizable) class at the same tokens.
+                            top = logp.topk(cfg.topk, -1).indices
+                            eff = tuned_lens.effective_mask(top, name_mask, syn_mask)
+                            vi, yv, inst = mv.nonzero().squeeze(1), t["labels"][mv], t["inst"][mv]
+                            off = 1 + (t["image_id"] * 2654435761 + cfg.seed) % (len(verbal_ids) - 1)
+                            yc = verbal_ids[(verbal_rank[yv] + off) % len(verbal_ids)]
+                            seen = torch.bincount(inst, minlength=t["n_inst"]) > 0
+                            for name, cls in (("topk_hit", yv), ("topk_hit_ctrl", yc)):
+                                hit = eff[cls[:, None], top[mv]].any(-1).double()
+                                meter.add((*k, "lens", name), vi, hit)
+                                # object level: is the class decoded in any of the object's tokens
+                                obj = torch.zeros(t["n_inst"], device=dev, dtype=torch.float64).index_add_(0, inst, hit) > 0
+                                ok = (*k, "lens", name.replace("topk", "obj"))
+                                scal[ok] = scal.get(ok, 0) + torch.stack([obj[seen].sum(), seen.sum()])
+                            hit = eff[yv[:, None], top[mv]].any(-1).double()
+                            cls_hit[k] = cls_hit.get(k, 0) + torch.zeros(n_classes, device=dev, dtype=torch.float64).index_add_(0, yv, hit)
+                            cls_cnt[k] = cls_cnt.get(k, 0) + torch.bincount(yv, minlength=n_classes)
                 progress(f"{split} {view}", i, len(data[split]), t0)
 
         evaluate("val", "none")
@@ -297,6 +322,8 @@ def run(adapter: Adapter, cfg: Config) -> Path:
     for (split, view, site), h in cls_hit.items():
         present = cls_cnt[(split, view, site)] > 0
         emit(split, view, site, "lens", "topk_hit_macro", (h[present] / cls_cnt[(split, view, site)][present]).mean())
+    for (split, view, site, readout, metric), (hits, n) in scal.items():
+        emit(split, view, site, readout, metric, hits / n)
     for site, r in ridge.items():
         emit("val", "none", site, "dense", "lambda", r.lambdas[r.best])
 
@@ -318,9 +345,11 @@ def run(adapter: Adapter, cfg: Config) -> Path:
         "site_dims": dims,
         "patch": patches,
         "n_images": {k: len(v) for k, v in data.items()},
-        "lens_classes_without_vocab_id": (
-            [n for n, hit in zip(data["train"].names, vocab_mask.any(1).tolist()) if not hit] if lens_sites else []
+        "lens_unverbalizable_classes": (
+            [n for n, v in zip(data["train"].names, verbal.tolist()) if not v] if lens_sites else []
         ),
+        "lens_train_kl_per_epoch": train_kl,
+        "peak_gpu_gb": round(torch.cuda.max_memory_allocated() / 2**30, 2) if dev.type == "cuda" else None,
         "walltime_s": round(time.time() - t_start, 1),
     }
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2))

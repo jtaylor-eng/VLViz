@@ -54,12 +54,10 @@ class Llava15:
     def unembed(self, h):
         return self.head(self.norm(h))
 
-    def word_ids(self, word):
-        """First sub-token of the word, lower and capitalized; pieces under 3 characters
-        (e.g. "▁g" for giraffe) are too generic to count as a verbalization."""
+    def vocab(self):
         tok = self.processor.tokenizer
-        ids = {tok.encode(w, add_special_tokens=False)[0] for w in (word, word.capitalize())}
-        return [i for i in ids if len(tok.convert_ids_to_tokens(i).lstrip("▁")) >= 3]
+        pieces = tok.convert_ids_to_tokens(list(range(len(tok))))
+        return [" " + p[1:] if p.startswith("▁") else p for p in pieces]
 
 
 def make(model_id="llava-hf/llava-1.5-7b-hf", dtype="bfloat16", device="cuda"):

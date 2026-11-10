@@ -50,6 +50,6 @@ class Adapter(Protocol):
     def unembed(self, h: Tensor) -> Tensor:
         """Final norm + LM head: [..., d] -> [..., vocab]."""
 
-    def word_ids(self, word: str) -> list[int]:
-        """Vocab ids that count as verbalizing `word` (typically its first sub-token,
-        with and without a leading space)."""
+    def vocab(self) -> list[str]:
+        """Text of every vocab id, with one leading space when the token starts a word
+        (e.g. sentencepiece "\u2581cat" -> " cat", continuation "ira" -> "ira")."""
