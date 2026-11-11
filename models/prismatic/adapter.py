@@ -153,9 +153,11 @@ def make(model_id="clip-224px+7b", dtype="bfloat16", device="cuda", prompt="Desc
         state = torch.load(path, map_location="cpu", mmap=True)["model"]
     except RuntimeError:  # not a zipfile checkpoint
         state = torch.load(path, map_location="cpu")["model"]
-    extra = set(state) - {"projector", "llm_backbone", "vision_backbone"}
+    # Entries with parameters must all be accounted for (the released files also carry an
+    # empty "downsampler" entry that no module at 874c5bb reads).
+    extra = {k for k, v in state.items() if len(v)} - {"projector", "llm_backbone", "vision_backbone"}
     if extra or not {"projector", "llm_backbone"} <= set(state):
-        raise ValueError(f"unexpected checkpoint entries: {sorted(state)}")
+        raise ValueError(f"unexpected checkpoint entries: { {k: len(v) for k, v in state.items()} }")
 
     vit, size, mean, std = build_vit(cfg["vision_backbone_id"])
     vision_from = "timm pretrained"
