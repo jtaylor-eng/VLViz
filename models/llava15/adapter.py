@@ -54,6 +54,9 @@ class Llava15:
     def unembed(self, h):
         return self.head(self.norm(h))
 
+    def logits(self, enc):
+        return self.model(**enc.inputs).logits[0, enc.stages["llm"].pos]
+
     def vocab(self):
         tok = self.processor.tokenizer
         pieces = tok.convert_ids_to_tokens(list(range(len(tok))))

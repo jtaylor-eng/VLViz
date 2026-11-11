@@ -6,7 +6,7 @@
 #SBATCH --mem=64G
 #SBATCH --time=1:00:00
 #SBATCH --output=/fs/scratch/PAS2836/jacktaylor/vlviz_runs/logs/%x_%j.log
-# usage: sbatch -J <name> slurm/run.sh <model dir under models/> [vlviz run args]
+# usage: sbatch -J <name> [-p nextgen -t H:MM:SS] slurm/run.sh <model dir under models/> [vlviz run args]
 set -euo pipefail
 SCRATCH=/fs/scratch/PAS2836/jacktaylor
 REPO=${REPO:-$SCRATCH/VLViz}

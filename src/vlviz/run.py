@@ -10,6 +10,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import torch
+import torch.nn.functional as F
 
 from vlviz import results
 from vlviz.adapter import Adapter, stage_of
@@ -26,27 +27,34 @@ from vlviz.hooks import capture
 class Config:
     out: str = "runs"
     condition: str = "baseline"
+    tag: str = ""  # run name: output goes to <out>/<model>/<condition>/<tag> and into the CSV
     readouts: tuple[str, ...] = ("semantic", "dense", "lens")
     sites: tuple[str, ...] | None = None  # subset of adapter.sites; None = all
     views: tuple[str, ...] = ("none",)  # test-time views; training always uses "none"
     control: bool = False  # also train the shuffled-label control probe
-    seed: int = 0
+    seed: int = 0  # train order and control labels
+    split_seed: int = 0  # the 3k/1k/1k split, shared by every experiment
     limit: int | None = None  # cap images per split (smoke tests)
+    train_limit: int | None = None  # cap train images only (data-efficiency runs)
     data_root: str | None = None
     epochs: int = 2  # passes over train for the SGD probes (ridge needs one)
     accum: int = 8  # images per optimizer step
     lr_probe: float = 1e-3
     lr_lens: float = 1e-3
+    wd_probe: float = 0.0  # decoupled weight decay (AdamW) on the semantic probes
+    decay: bool = False  # cosine learning-rate decay to zero over the whole run
     lens_rank: int | None = None  # None = full-rank translators
     topk: int = 5
+    grid: int = 24  # per-token rows of spatial stages are binned on a grid x grid map of the image
     res: int = 224  # dense target resolution (224 or 56)
     patch: int | None = None  # target pixels per token side; None = from cell size
     lambdas: tuple[float, ...] = (1e-4, 1e-3, 1e-2, 1e-1, 1.0)
     resume: bool = False  # continue from <out>/ckpt.pt (written after every train epoch)
+    no_probes: bool = False  # do not save probes.pt (sweeps)
 
 
 class Meter:
-    """Running sum and count per token index, per key."""
+    """Running sum and count per token bin, per key."""
 
     def __init__(self):
         self.sum: dict = {}
@@ -81,7 +89,7 @@ def run(adapter: Adapter, cfg: Config) -> Path:
     torch.manual_seed(cfg.seed)
     dev = adapter.device
     adapter.model.requires_grad_(False)
-    out = Path(cfg.out) / adapter.name / cfg.condition
+    out = Path(cfg.out) / adapter.name / cfg.condition / cfg.tag
     out.mkdir(parents=True, exist_ok=True)
     ckpt = out / "ckpt.pt"
 
@@ -95,9 +103,11 @@ def run(adapter: Adapter, cfg: Config) -> Path:
     if final and final not in sites:
         raise ValueError(f"lens needs the final site {final!r} among the selected sites")
 
-    data = {s: Coco(s, cfg.seed, cfg.data_root, cfg.limit) for s in ("train", "val", "test")}
+    limits = {"train": cfg.train_limit or cfg.limit, "val": cfg.limit, "test": cfg.limit}
+    data = {s: Coco(s, cfg.split_seed, cfg.data_root, limits[s]) for s in limits}
     n_classes = len(data["train"].names)
     patches: dict[str, int] = {}
+    spatial: set[str] = set()
 
     def prepare(sample, view):
         """Encode one image and build per-stage targets."""
@@ -107,9 +117,14 @@ def run(adapter: Adapter, cfg: Config) -> Path:
         boxes, classes = boxes.to(dev), sample.classes.to(dev)
         out = {}
         for name, st in enc.stages.items():
-            t = {"pos": st.pos.to(dev), "labels": None, "pix": None}
+            # "bin": where a token's metrics go in the per-token rows. Spatial stages use the
+            # grid cell of the image holding the token's centre, so models with different or
+            # varying token counts share one map; other stages use the token's index.
+            t = {"pos": st.pos.to(dev), "labels": None, "pix": None, "bin": torch.arange(len(st.pos), device=dev)}
             if st.boxes is not None:
                 cells = st.boxes.to(dev).float()
+                t["bin"] = geometry.grid_bins(cells, cfg.grid)
+                spatial.add(name)
                 t["labels"], inst = geometry.box_labels(cells, boxes, classes)
                 t["inst"], t["n_inst"], t["image_id"] = inst, len(classes), sample.image_id
                 if cfg.control:
@@ -127,7 +142,7 @@ def run(adapter: Adapter, cfg: Config) -> Path:
 
     def tokens(acts, tg, site):
         t = tg[stage_of(site)]
-        return acts[site][0, t["pos"]], t
+        return acts[site].flatten(0, -2)[t["pos"]], t
 
     def lens_target(acts, tg):
         with torch.no_grad():
@@ -145,13 +160,13 @@ def run(adapter: Adapter, cfg: Config) -> Path:
 
         groups = []
         sem = ctrl = lens = verbal = None
-        train_kl = []
+        train_loss: dict[str, dict[str, list]] = {}  # readout -> site -> mean loss per epoch
         if do_sem:
             sem = LinearProbes(dims, n_classes).to(dev)
-            groups.append({"params": sem.parameters(), "lr": cfg.lr_probe})
+            groups.append({"params": sem.parameters(), "lr": cfg.lr_probe, "weight_decay": cfg.wd_probe})
             if cfg.control:
                 ctrl = LinearProbes(dims, n_classes).to(dev)
-                groups.append({"params": ctrl.parameters(), "lr": cfg.lr_probe})
+                groups.append({"params": ctrl.parameters(), "lr": cfg.lr_probe, "weight_decay": cfg.wd_probe})
         if lens_sites:
             lens = tuned_lens.TunedLens({s: dims[s] for s in lens_sites if s != final}, cfg.lens_rank).to(dev)
             if len(lens.t):
@@ -168,8 +183,10 @@ def run(adapter: Adapter, cfg: Config) -> Path:
                 pix = tg[stage_of(s)]["pix"]
                 if pix is not None:
                     ridge[s] = Ridge(dims[s], pix.shape[1], cfg.lambdas, dev)
-        opt = torch.optim.Adam(groups) if groups else None
-        modules = {"semantic": sem, "control": ctrl, "lens": lens, "opt": opt}
+        opt = torch.optim.AdamW(groups, weight_decay=0.0) if groups else None
+        steps = -(-len(data["train"]) // cfg.accum) * cfg.epochs
+        sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, steps) if opt and cfg.decay else None
+        modules = {"semantic": sem, "control": ctrl, "lens": lens, "opt": opt, "sched": sched}
 
         start_ep = 0
         if cfg.resume and ckpt.exists():
@@ -179,7 +196,7 @@ def run(adapter: Adapter, cfg: Config) -> Path:
                     m.load_state_dict(state[name])
             for s, r in ridge.items():
                 r.W, r.xtx = state["ridge"][s], None
-            start_ep = state["epoch"]
+            start_ep, train_loss = state["epoch"], state["train_loss"]
             print(f"resumed from {ckpt} at epoch {start_ep}", flush=True)
 
         def progress(tag, i, n, t0):
@@ -192,7 +209,12 @@ def run(adapter: Adapter, cfg: Config) -> Path:
             order = list(range(len(data["train"])))
             random.Random(cfg.seed + ep).shuffle(order)
             t0 = time.time()
-            kl_sum, kl_n = 0.0, 0
+            loss_sum, loss_n = {}, {}
+
+            def track(key, loss):
+                if loss is not None:
+                    loss_sum[key], loss_n[key] = loss_sum.get(key, 0) + loss, loss_n.get(key, 0) + 1
+
             for i, j in enumerate(order):
                 enc, tg = prepare(data["train"][j], "none")
                 acts = forward(enc)
@@ -200,25 +222,32 @@ def run(adapter: Adapter, cfg: Config) -> Path:
                 for s in sites:
                     h, t = tokens(acts, tg, s)
                     if sem and t["labels"] is not None:
-                        sem.backward(s, h, t["labels"])
+                        track(("semantic", s), sem.backward(s, h, t["labels"]))
                         if ctrl:
-                            ctrl.backward(s, h, t["ctrl"])
+                            track(("control", s), ctrl.backward(s, h, t["ctrl"]))
                     if ep == 0 and s in ridge and t["valid"].any():
                         ridge[s].update(h[t["valid"]], t["pix"][t["valid"]])
                     if s in lens_sites and s != final:
-                        kl_sum, kl_n = kl_sum + lens.backward(s, h, target, adapter.unembed), kl_n + 1
+                        track(("lens", s), lens.backward(s, h, target, adapter.unembed))
                 if opt and ((i + 1) % cfg.accum == 0 or i + 1 == len(order)):
                     opt.step()
                     opt.zero_grad(set_to_none=True)
+                    if sched:
+                        sched.step()
                 progress(f"train {ep}", i, len(order), t0)
-            if kl_n:
-                train_kl.append(round(float(kl_sum) / kl_n, 4))
-                print(f"[train {ep}] mean lens KL over sites and images: {train_kl[-1]}", flush=True)
+            # Running mean of the loss each image had just before its update (epoch 0 = unseen).
+            for (readout, s), v in loss_sum.items():
+                train_loss.setdefault(readout, {}).setdefault(s, []).append(round(float(v) / loss_n[(readout, s)], 4))
+            for readout, per_site in train_loss.items():
+                last = [v[-1] for v in per_site.values()]
+                print(f"[train {ep}] {readout} mean train loss over sites: {sum(last) / len(last):.4f}", flush=True)
             if ep == 0:
                 for r in ridge.values():
                     r.solve()
             state = {name: m.state_dict() for name, m in modules.items() if m is not None}
-            torch.save({**state, "ridge": {s: r.W for s, r in ridge.items()}, "epoch": ep + 1}, ckpt)
+            torch.save(
+                {**state, "ridge": {s: r.W for s, r in ridge.items()}, "epoch": ep + 1, "train_loss": train_loss}, ckpt
+            )
 
         # ---- eval --------------------------------------------------------------
         meter, conf, scal = Meter(), {}, {}
@@ -237,34 +266,35 @@ def run(adapter: Adapter, cfg: Config) -> Path:
                     labelled = t["labels"] is not None and bool((t["labels"] >= 0).any())
                     if labelled:
                         m = t["labels"] >= 0
-                        idx, y = m.nonzero().squeeze(1), t["labels"][m]
+                        idx, y = t["bin"][m], t["labels"][m]
                     if sem and labelled:
                         for name, probe, yy in (("semantic", sem, y), ("control", ctrl, t.get("ctrl"))):
                             if probe is None:
                                 continue
                             yy = yy if name == "semantic" else yy[m]
-                            pred = probe.logits(s, h[m]).argmax(-1)
+                            logits = probe.logits(s, h[m])
+                            pred = logits.argmax(-1)
                             meter.add((*k, name, "acc"), idx, pred == yy)
+                            meter.add((*k, name, "ce"), idx, F.cross_entropy(logits, yy, reduction="none"))
                             conf[(*k, name)] = conf.get((*k, name), 0) + confusion(pred, yy, n_classes)
                     if s in ridge and t["valid"].any():
                         v = t["valid"]
                         if split == "val":
                             ridge[s].val_update(h[v], t["pix"][v])
                         else:
-                            vi, pix = v.nonzero().squeeze(1), t["pix"][v]
+                            vi, pix = t["bin"][v], t["pix"][v]
                             meter.add((*k, "dense", "mse"), vi, ((ridge[s].predict(h[v]) - pix) ** 2).mean(-1))
                             meter.add((*k, "dense", "var"), vi, ((pix - ridge[s].y_mean) ** 2).mean(-1))
                     if s in lens_sites:
                         logp = lens.logp(s, h, adapter.unembed)
-                        every = torch.arange(h.shape[0], device=dev)
-                        meter.add((*k, "lens", "kl"), every, tuned_lens.kl_per_token(logp, target))
+                        meter.add((*k, "lens", "kl"), t["bin"], tuned_lens.kl_per_token(logp, target))
                         mv = m & verbal[t["labels"].clamp(min=0)] if labelled else None
                         if mv is not None and mv.any():
                             # Hits are scored on tokens of verbalizable classes only. The control
                             # asks for a different (verbalizable) class at the same tokens.
                             top = logp.topk(cfg.topk, -1).indices
                             eff = tuned_lens.effective_mask(top, name_mask, syn_mask)
-                            vi, yv, inst = mv.nonzero().squeeze(1), t["labels"][mv], t["inst"][mv]
+                            vi, yv, inst = t["bin"][mv], t["labels"][mv], t["inst"][mv]
                             off = 1 + (t["image_id"] * 2654435761 + cfg.seed) % (len(verbal_ids) - 1)
                             yc = verbal_ids[(verbal_rank[yv] + off) % len(verbal_ids)]
                             seen = torch.bincount(inst, minlength=t["n_inst"]) > 0
@@ -296,7 +326,7 @@ def run(adapter: Adapter, cfg: Config) -> Path:
         peers = by_stage[stage_of(site)]
         rows.append(
             dict(
-                model=adapter.name, condition=cfg.condition, split=split, view=view, site=site,
+                model=adapter.name, condition=cfg.condition, tag=cfg.tag, split=split, view=view, site=site,
                 stage=stage_of(site), depth_norm=round(peers.index(site) / max(len(peers) - 1, 1), 6),
                 readout=readout, metric=metric, token_idx=token_idx, value=float(value),
             )
@@ -314,9 +344,11 @@ def run(adapter: Adapter, cfg: Config) -> Path:
             emit(split, view, site, readout, "r2", 1 - total.sum() / var.sum())
             per_token.append(("r2", 1 - total / var))
         if split == "test":
+            outside = cfg.grid**2 if stage_of(site) in spatial else -1  # bin of off-image tokens
             for name, vals in per_token:
                 for i in cnt.nonzero().squeeze(1).tolist():
-                    emit(split, view, site, readout, name, vals[i], i)
+                    if i != outside:
+                        emit(split, view, site, readout, name, vals[i], i)
     for (split, view, site, readout), c in conf.items():
         emit(split, view, site, readout, "macro_f1", macro_f1(c))
     for (split, view, site), h in cls_hit.items():
@@ -328,15 +360,16 @@ def run(adapter: Adapter, cfg: Config) -> Path:
         emit("val", "none", site, "dense", "lambda", r.lambdas[r.best])
 
     results.write(out / "metrics.csv", rows)
-    torch.save(
-        {
-            "semantic": sem.state_dict() if sem else None,
-            "control": ctrl.state_dict() if ctrl else None,
-            "lens": lens.state_dict() if lens else None,
-            "ridge": {s: r.W[r.best].cpu() for s, r in ridge.items()},
-        },
-        out / "probes.pt",
-    )
+    if not cfg.no_probes:
+        torch.save(
+            {
+                "semantic": sem.state_dict() if sem else None,
+                "control": ctrl.state_dict() if ctrl else None,
+                "lens": lens.state_dict() if lens else None,
+                "ridge": {s: r.W[r.best].cpu() for s, r in ridge.items()},
+            },
+            out / "probes.pt",
+        )
     manifest = {
         "model": adapter.name,
         "config": asdict(cfg),
@@ -348,7 +381,7 @@ def run(adapter: Adapter, cfg: Config) -> Path:
         "lens_unverbalizable_classes": (
             [n for n, v in zip(data["train"].names, verbal.tolist()) if not v] if lens_sites else []
         ),
-        "lens_train_kl_per_epoch": train_kl,
+        "train_loss_per_epoch": train_loss,
         "peak_gpu_gb": round(torch.cuda.max_memory_allocated() / 2**30, 2) if dev.type == "cuda" else None,
         "walltime_s": round(time.time() - t_start, 1),
     }

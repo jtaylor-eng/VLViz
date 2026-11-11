@@ -33,7 +33,7 @@ def depth_curves(csv_paths, out: str | Path, split: str = "test", view: str = "n
     import matplotlib.pyplot as plt
 
     rows = [r for r in results.read(*csv_paths) if r["split"] == split and r["view"] == view and r["token_idx"] == -1]
-    series = sorted({(r["model"], r["condition"], r["stage"]) for r in rows})
+    series = sorted({(r["model"], r["condition"], r["tag"], r["stage"]) for r in rows})
     if len(series) > len(SERIES):
         raise ValueError(f"{len(series)} series > {len(SERIES)} palette slots; plot fewer runs per figure")
     color = dict(zip(series, SERIES))
@@ -47,10 +47,10 @@ def depth_curves(csv_paths, out: str | Path, split: str = "test", view: str = "n
             pts = sorted(
                 (r["depth_norm"], r["value"])
                 for r in rows
-                if (r["model"], r["condition"], r["stage"]) == key and r["readout"] == readout and r["metric"] == metric
+                if (r["model"], r["condition"], r["tag"], r["stage"]) == key and r["readout"] == readout and r["metric"] == metric
             )
             if pts:
-                ax.plot(*zip(*pts), color=color[key], linewidth=2, marker="o", markersize=3, label=" · ".join(key))
+                ax.plot(*zip(*pts), color=color[key], linewidth=2, marker="o", markersize=3, label=" · ".join(filter(None, key)))
     handles, labels = axes[0].get_legend_handles_labels()
     if not handles:  # e.g. only dense was run
         handles, labels = next((a.get_legend_handles_labels() for a in axes if a.lines), ([], []))
@@ -59,7 +59,7 @@ def depth_curves(csv_paths, out: str | Path, split: str = "test", view: str = "n
         fig.tight_layout(rect=(0, 0.08, 1, 1))
     else:
         if series:
-            fig.suptitle(" · ".join(series[0]), x=0.01, ha="left", fontsize=9, color=MUTED)
+            fig.suptitle(" · ".join(filter(None, series[0])), x=0.01, ha="left", fontsize=9, color=MUTED)
         fig.tight_layout()
     fig.savefig(out, dpi=160, facecolor=SURFACE)
     plt.close(fig)
@@ -85,9 +85,10 @@ def token_heatmaps(
     if not chosen:
         raise ValueError(f"no per-token rows for {readout}/{metric} view={view}")
     n = max(max(d) for d in per_site.values()) + 1
-    h, w = grid or (math.isqrt(n), math.isqrt(n))
-    if h * w != n:
-        raise ValueError(f"{n} tokens is not a {h}x{w} grid; pass grid=(h, w)")
+    side = math.isqrt(n - 1) + 1
+    h, w = grid or (side, side)
+    if h * w < n:
+        raise ValueError(f"{n} tokens do not fit a {h}x{w} grid; pass grid=(h, w)")
     vals = [v for s in chosen for v in per_site[s].values()]
     cmap = LinearSegmentedColormap.from_list("seq", ["#cde2fb", "#5598e7", "#0d366b"])  # one hue, light -> dark
     cmap.set_bad(SURFACE)

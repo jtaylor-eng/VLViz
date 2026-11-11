@@ -1,4 +1,4 @@
-"""vlviz run | curves | heatmap. Run inside the model's env:
+"""vlviz run | check | curves | heatmap. Run inside the model's env:
 uv run --project models/llava15 vlviz run --adapter models/llava15/adapter.py:make"""
 
 import argparse
@@ -30,7 +30,7 @@ def main() -> None:
     r.add_argument("--arg", action="append", default=[], metavar="K=V", help="factory kwarg (repeatable)")
     kinds = {
         "readouts": _csv(str), "sites": _csv(str), "views": _csv(str), "lambdas": _csv(float),
-        "limit": int, "patch": int, "lens_rank": int, "data_root": str,
+        "limit": int, "train_limit": int, "patch": int, "lens_rank": int, "data_root": str,
     }  # fmt: skip
     for f in fields(Config):
         flag = "--" + f.name.replace("_", "-")
@@ -38,6 +38,10 @@ def main() -> None:
             r.add_argument(flag, action="store_true")
         else:
             r.add_argument(flag, type=kinds.get(f.name, type(f.default)), default=f.default)
+
+    k = sub.add_parser("check", help="acceptance test for an adapter (no dataset needed)")
+    k.add_argument("--adapter", required=True, help="path/to/adapter.py:factory")
+    k.add_argument("--arg", action="append", default=[], metavar="K=V", help="factory kwarg (repeatable)")
 
     c = sub.add_parser("curves", help="readouts vs normalized depth across runs")
     c.add_argument("csv", nargs="+")
@@ -59,6 +63,10 @@ def main() -> None:
 
         cfg = Config(**{f.name: getattr(a, f.name) for f in fields(Config)})
         run(_load_factory(a.adapter)(**dict(kv.split("=", 1) for kv in a.arg)), cfg)
+    elif a.cmd == "check":
+        from vlviz.check import check
+
+        raise SystemExit(0 if check(_load_factory(a.adapter)(**dict(kv.split("=", 1) for kv in a.arg))) else 1)
     elif a.cmd == "curves":
         from vlviz import plots
 

@@ -12,34 +12,37 @@ def _first(x):
 
 
 @contextmanager
-def capture(taps: dict[str, tuple[nn.Module, str]]):
+def capture(taps: dict[str, tuple]):
     """Yield a dict filled with {site: detached activation} on each forward.
 
-    taps: site -> (module, "in" | "out"). Tuple outputs are read at element 0;
-    inputs are read from the first positional arg, else the first tensor kwarg.
+    taps: site -> (module, "in" | "out") or (module, "in" | "out", fn). Tuple outputs are
+    read at element 0; inputs are read from the first positional arg, else the first tensor
+    kwarg. fn, when given, maps the raw output (or that input tensor) to the activation.
+    A module called several times in one forward keeps its last call.
     """
     acts: dict[str, Tensor] = {}
     handles = []
 
-    def out_hook(site):
+    def out_hook(site, fn):
         def hook(module, args, output):
-            acts[site] = _first(output).detach()
+            acts[site] = (fn(output) if fn else _first(output)).detach()
 
         return hook
 
-    def in_hook(site):
+    def in_hook(site, fn):
         def hook(module, args, kwargs):
             x = args[0] if args else next(v for v in kwargs.values() if torch.is_tensor(v))
-            acts[site] = x.detach()
+            acts[site] = (fn(x) if fn else x).detach()
 
         return hook
 
     try:
-        for site, (module, where) in taps.items():
+        for site, (module, where, *fn) in taps.items():
+            fn = fn[0] if fn else None
             if where == "out":
-                handles.append(module.register_forward_hook(out_hook(site)))
+                handles.append(module.register_forward_hook(out_hook(site, fn)))
             elif where == "in":
-                handles.append(module.register_forward_pre_hook(in_hook(site), with_kwargs=True))
+                handles.append(module.register_forward_pre_hook(in_hook(site, fn), with_kwargs=True))
             else:
                 raise ValueError(f"{site}: tap must be 'in' or 'out', got {where!r}")
         yield acts

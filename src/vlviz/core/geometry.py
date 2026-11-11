@@ -65,3 +65,12 @@ def patch_size(cells: Tensor, res: int) -> int:
     """Median cell side in pixels of the res x res canonical image, at least 1."""
     side = ((cells[:, 2] - cells[:, 0]) * (cells[:, 3] - cells[:, 1])).clamp(min=0).sqrt().median()
     return max(1, round(float(side) * res))
+
+
+def grid_bins(cells: Tensor, grid: int) -> Tensor:
+    """[N] long: row * grid + col of the image grid cell holding each token's centre.
+    Tokens centred outside the image (padding) get grid * grid."""
+    cx, cy = (cells[:, 0] + cells[:, 2]) / 2, (cells[:, 1] + cells[:, 3]) / 2
+    inside = (cx >= 0) & (cx < 1) & (cy >= 0) & (cy < 1)
+    idx = (cy * grid).long() * grid + (cx * grid).long()
+    return torch.where(inside, idx, torch.full_like(idx, grid * grid))

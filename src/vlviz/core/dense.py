@@ -35,7 +35,7 @@ class Ridge:
         """Fit one W per lambda. lambda is relative to the mean feature second moment;
         the bias is not penalized. Frees the statistics."""
         d = self.xtx.shape[0] - 1
-        scale = self.xtx.diagonal()[:d].mean()
+        scale = self.xtx.diagonal()[:d].mean().clamp(min=1e-12)  # all-zero features (ablated site) stay solvable
         reg = torch.ones(d + 1, dtype=torch.float64, device=self.xtx.device)
         reg[-1] = 0
         self.W = torch.stack(

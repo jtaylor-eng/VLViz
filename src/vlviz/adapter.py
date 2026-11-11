@@ -13,7 +13,8 @@ from torch import Tensor, nn
 class Stage:
     """Where the image tokens are within one stage's sequence (e.g. "vit" or "llm")."""
 
-    pos: Tensor  # [N] long, indices into the sequence dim of that stage's activations
+    pos: Tensor  # [N] long, rows of that stage's activations once flattened to [-1, d]
+    #              (for [1, S, d] that is the sequence index; for [tiles, S, d] it is tile * S + s)
     boxes: Tensor | None  # [N, 4] xyxy of each token, normalized to the ORIGINAL image
     #                       ((0,0)=top-left, (1,1)=bottom-right). Tokens on padding fall
     #                       outside [0,1]. None if the stage has no spatial layout.
@@ -44,11 +45,18 @@ class Adapter(Protocol):
     def forward(self, enc: Encoded) -> None:
         """Run one image (batch size 1) through the model. Outputs are read via hooks."""
 
-    def tap(self, site: str) -> tuple[nn.Module, Literal["in", "out"]]:
-        """Module to hook for a site, and whether to read its input or its output."""
+    def tap(self, site: str) -> tuple[nn.Module, Literal["in", "out"]] | tuple[nn.Module, Literal["in", "out"], Callable]:
+        """Module to hook for a site, and whether to read its input or its output. An
+        optional third element maps what the hook sees to a [..., d] activation, for
+        modules whose output is not a tensor (or a tuple with the tensor first), or is
+        laid out differently (e.g. [B, C, H, W] -> [B, H*W, C])."""
 
     def unembed(self, h: Tensor) -> Tensor:
         """Final norm + LM head: [..., d] -> [..., vocab]."""
+
+    # Optional, used only by `vlviz check`:
+    # def logits(self, enc: Encoded) -> Tensor:
+    #     """The model's own output logits at the lens stage's positions, [N, vocab]."""
 
     def vocab(self) -> list[str]:
         """Text of every vocab id, with one leading space when the token starts a word

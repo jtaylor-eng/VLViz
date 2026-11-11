@@ -6,6 +6,7 @@ from pathlib import Path
 COLUMNS = [
     "model",
     "condition",
+    "tag",  # run name within (model, condition); "" when there is only one
     "split",
     "view",
     "site",
@@ -13,7 +14,7 @@ COLUMNS = [
     "depth_norm",  # site index within its stage / (stage sites - 1)
     "readout",  # semantic | control | dense | lens
     "metric",
-    "token_idx",  # raster index among the stage's image tokens; -1 = aggregate
+    "token_idx",  # spatial stages: row * grid + col on the image grid; else token index; -1 = aggregate
     "value",
 ]
 
@@ -32,6 +33,7 @@ def read(*paths: str | Path) -> list[dict]:
     for path in paths:
         with open(path, newline="") as f:
             for r in csv.DictReader(f):
+                r.setdefault("tag", "")
                 r["depth_norm"] = float(r["depth_norm"])
                 r["token_idx"] = int(r["token_idx"])
                 r["value"] = float(r["value"])

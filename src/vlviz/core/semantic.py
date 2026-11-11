@@ -21,11 +21,15 @@ class LinearProbes(nn.Module):
         h = h.float()
         return self.heads[key(site)](F.layer_norm(h, h.shape[-1:]))
 
-    def backward(self, site: str, h: Tensor, labels: Tensor) -> None:
-        """Accumulate cross-entropy gradients over the labelled tokens (labels >= 0)."""
+    def backward(self, site: str, h: Tensor, labels: Tensor) -> Tensor | None:
+        """Accumulate cross-entropy gradients over the labelled tokens (labels >= 0).
+        Returns the loss, or None when no token is labelled."""
         m = labels >= 0
-        if m.any():
-            F.cross_entropy(self.logits(site, h[m]), labels[m]).backward()
+        if not m.any():
+            return None
+        loss = F.cross_entropy(self.logits(site, h[m]), labels[m])
+        loss.backward()
+        return loss.detach()
 
 
 def confusion(pred: Tensor, target: Tensor, n_classes: int) -> Tensor:
