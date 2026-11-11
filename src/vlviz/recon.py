@@ -44,7 +44,7 @@ def reconstruct(adapter: Adapter, run_dir, out, images=(0, 1), depths=(0, 0.25, 
         target = canonical(sample.image, res)
         with capture(taps) as acts:
             adapter.forward(enc)
-        fig, axes = plt.subplots(len(chosen), len(depths) + 1, figsize=(2.1 * (len(depths) + 1), 2.3 * len(chosen) + 0.4), facecolor=SURFACE, squeeze=False)
+        fig, axes = plt.subplots(len(chosen), len(depths) + 1, figsize=(2.1 * (len(depths) + 1), 2.3 * len(chosen) + 0.4), facecolor=SURFACE, squeeze=False, layout="constrained")
         for row, (stage, sites) in zip(axes, chosen.items()):
             st = enc.stages[stage]
             cells = st.boxes.float()
@@ -54,9 +54,11 @@ def reconstruct(adapter: Adapter, run_dir, out, images=(0, 1), depths=(0, 0.25, 
             for d, site in zip(depths, sites):
                 h = acts[site].flatten(0, -2)[st.pos.to(acts[site].device)].float().cpu()
                 pred = torch.cat([h, torch.ones(len(h), 1)], 1) @ ridge[site].float()
+                # R² on this image alone, against the image's own mean patch (harsher than the
+                # dataset R² in metrics.csv, and negative when the probe does worse than that mean).
                 r2 = 1 - ((pred - truth)[valid] ** 2).sum() / ((truth[valid] - truth[valid].mean(0)) ** 2).sum()
                 canvas = geometry.paste_patches(pred.clamp(0, 1).view(-1, 3, p, p), cells, res)
-                panels.append((f"{d:.0%} depth · {site}\nR² {float(r2):.2f}", canvas))
+                panels.append((f"{d:.0%} depth · {site}\nimage R² {float(r2):.2f}", canvas))
             for ax, (title, img) in zip(row, panels):
                 ax.imshow(img.permute(1, 2, 0).numpy())
                 ax.set_title(title, fontsize=8, color=INK)
@@ -65,7 +67,6 @@ def reconstruct(adapter: Adapter, run_dir, out, images=(0, 1), depths=(0, 0.25, 
                     sp.set_visible(False)
             row[0].set_ylabel(stage, fontsize=9, color=INK)
         fig.suptitle(f"{manifest['model']} · COCO image {sample.image_id} · ridge readout of each token's {p}x{p} px cell", x=0.01, ha="left", fontsize=9, color=MUTED)
-        fig.tight_layout(rect=(0, 0, 1, 0.95))
         path = out / f"recon_{sample.image_id}.png"
         fig.savefig(path, dpi=160, facecolor=SURFACE)
         plt.close(fig)
