@@ -6,39 +6,151 @@ type: direction
 cluster: ascend
 status: active
 wake: on_jobs
-budget_gpu_hours: 100
+budget_gpu_hours: 45
 spent_gpu_hours: 0
-max_jobs_in_flight: 4
+max_jobs_in_flight: 20
 jobs: []
 jobs_archived: []
 last_wake: null
 next_id: 1
 model: claude-fable-5-2
 effort: high
+fallback_model: claude-opus-5-5
+max_turns: 200
+timeout_minutes: 90
 ---
 # Does the vision encoder's training objective set where the LLM holds semantic, dense and verbalizable image information?
 
-Frontmatter fields: `status` active|paused|done. `wake` now|on_jobs (the loop runs this
-direction on the next tick when `now`, otherwise only when a listed job finishes).
-`jobs` = ids currently in flight; finished ids move to `jobs_archived` (never delete ids,
-they feed the GPU-hour accounting). `budget_gpu_hours` is a hard stop. `model`/`effort`/`max_turns`/`timeout_minutes` override the registry defaults for this direction only (null = registry). Optional `max_wakes: N` pauses the direction after N wakes.
+**Hard deadline: 2026-11-12 14:30 EST.** These are preliminary results; a complete table from a
+subset of layers by the deadline beats a fuller study after it. See "Schedule" below.
+
+Read first: `AGENTS.md` (package, adapter contract, frozen protocol, OSC paths),
+`context/writeups/experiment_plan.tex` section "Encoder Prior", `models/llava15/adapter.py`
+(reference adapter). LLaVA reference numbers under the same protocol family:
+`~/Desktop/research/VLViz/runs/sweep_llava15/RESULTS.md` (read-only, outside this worktree).
 
 ## Goal
-What question this direction answers and what result would settle it.
+Run the frozen VLViz probe protocol on six Prismatic VLM checkpoints that share the LLM
+(Vicuna-v1.5-7B), data and recipe and differ only in the vision backbone, and report, per
+checkpoint and normalized depth, the three readouts on the COCO test split:
+semantic macro-F1 (and its shuffled-label control), dense R², and lens top-5 token hit,
+object hit and KL. The direction is settled when the table, the figures and the scored
+predictions below exist in `research/experiments/encoder-prior/REPORT.md`.
+
+Checkpoints (hub repo `TRI-ML/prismatic-vlms`, public and ungated, folder names verified in
+the hub listing on 2026-11-11):
+- 224px set: `clip-224px+7b`, `siglip-224px+7b`, `dinov2-224px+7b`, `in1k-224px+7b`.
+- CLIP 336px frozen vs fine-tuned pair: NOT verified. Candidates are `one-stage+7b` (frozen
+  backbone) and `full-ft-one-stage+7b` (fine-tuned). Confirm from each folder's `config.json`
+  and the repo README that the two differ only in whether the vision backbone was trained.
+  If no clean pair exists, take the closest one and state the extra difference in the record.
+How these load is also unverified: probably the `prismatic` package
+(github.com/TRI-ML/prismatic-vlms), which may pin an old torch/transformers. Do not
+characterize anything about Prismatic you have not read in its code or configs.
 
 ## Theory
-Why it might work. Cite the proposal / paper sections. Note the strongest counter-argument.
+Plan prediction (experiment_plan.tex, "Encoder Prior"): language-aligned backbones (CLIP,
+SigLIP) enter the LLM already high on semantic recoverability and verbalizability; DINOv2 and
+the ImageNet-supervised ViT start lower on verbalizability and higher on dense recoverability;
+the LLM closes the semantic gap over depth but not the dense gap; fine-tuning the encoder
+lowers dense recoverability at the encoder output.
+Strongest counter-argument, from LLaVA-1.5 under this harness: verbalizability was flat
+across LLM depth (top-5 token hit 0.105 to 0.115) and insensitive to every probe setting,
+and dense R² was flat across the LLM (0.24 to 0.29) after falling inside the ViT (0.94 at 25%
+depth to 0.23 at the last layer). If the LLM barely moves these readouts, the encoder alone
+may set them and "the LLM closes the gap" would be false for semantic too.
 
 ## Hypothesis backlog
-Ordered. The agent takes from the top unless results change the plan, and records why
-when it deviates.
-1.
-2.
+Work top to bottom, but submit 2 and 3 in the same wake once 1 has passed: do not wait for
+one model's results before submitting the next model.
+1. **e001, adapter + probe (debug-nextgen).** Write `models/prismatic/` (own uv project,
+   `adapter.py`, `make(model_id=..., ...)`, `name` unique per checkpoint, e.g.
+   `prismatic_clip224`). `vlviz check` prints OK on one checkpoint, then a 150-image smoke
+   (`vlviz run --limit 150 --epochs 1 --sites <subset> --tag smoke --no-probes`) measures
+   img/s and peak GPU memory. Prediction: check passes without core edits (60%); the 224px
+   models run at or above LLaVA's 6.8 img/s on the 14-site subset because they have fewer
+   image tokens (70%). Run check + smoke for the other checkpoints in the same or next wake
+   (two debug jobs at a time); they share one adapter.
+2. **e002, protocol on the four 224px checkpoints** (12 jobs, `slurm/protocol.sh`).
+   Predictions, all on the test split after `vlviz select`:
+   (a) at `llm.0`, semantic macro-F1 and lens top-5 token hit are both higher for CLIP and
+   SigLIP than for DINOv2 and IN1K (65%);
+   (b) at `llm.0`, dense R² is higher for DINOv2 and IN1K than for CLIP and SigLIP (60%);
+   (c) the semantic gap between the two groups at the last LLM layer is less than half its
+   size at `llm.0`, while the dense gap is not (50%).
+3. **e003, protocol on the CLIP 336px frozen vs fine-tuned pair** (6 jobs). Prediction: dense
+   R² at the last encoder layer is lower for the fine-tuned backbone (60%).
+4. **e004, edge extension, only if triggered and only if it can finish before the deadline.**
+   If more than one third of a readout's sites select the `lo` or the `hi` run for some
+   checkpoint, submit one more run for that checkpoint one grid step further out (semantic
+   3e-4 or 3e-2; lens 3e-5 or 3e-3; same other flags) and re-select. Otherwise record the
+   counts and move on.
+5. **e005, figures and report (desktop for CSV figures, debug-nextgen for the two GPU
+   figure commands).** Per checkpoint: `vlviz select`. Across checkpoints: depth curves for
+   the LLM stage (`--stages llm`, at most 8 lines per figure) and for the encoder stage,
+   `vlviz heatmap --scale-stage llm` for dense R² and for lens top-5 hit, and
+   `vlviz recon` + `vlviz tokenmap` on test images 0 and 1 for each checkpoint from the
+   `mid` run's `probes.pt`. One summary table: checkpoint × depth {0, 25, 50, 75, 100%} per
+   stage × readout. Score every prediction above. Then set `status: done`.
 
 ## Constraints
-- Files the agent may change:
-- Fixed protocol (data, eval, seeds, metric, checkpoint selection):
-- Per-experiment ceiling (GPU-hours, walltime):
+- **Frozen protocol. Do not change it per model.** `slurm/protocol.sh <model dir> <tag prefix>
+  [vlviz run args]` encodes it: 8 epochs, cosine decay, no weight decay, accumulation 8, val
+  scored after epochs 4 and 8 with the best checkpoint kept per site, semantic LR
+  {1e-3, 3e-3, 1e-2} and lens LR {1e-4, 3e-4, 1e-3}, shuffled-label control on, dense ridge
+  in the `mid` run. `vlviz select` picks, per site and readout, the best of the three runs on
+  val. COCO val2017, fixed 3k/1k/1k split, seed 0 only, top-5 matching, full-rank linear
+  lens, ridge only for dense (no MLP). Test is reported, never selected on.
+- **Layer subset, the same normalized depths for every checkpoint**: encoder sites nearest
+  {0, 25, 50, 75, 100%} of the layers the model actually reads (100% = the layer whose
+  output feeds the projector), and LLM sites `llm.0, 4, 8, ..., 32`. Pass them with `--sites`.
+- Files you may change: `models/prismatic/**`, `research/**`, new files under `slurm/`.
+  Do not change `models/llava15/**`, the values in `slurm/protocol.sh`, or the root
+  `pyproject.toml` dependencies. Change `src/vlviz/**` only if the adapter cannot be
+  expressed otherwise; keep it additive with defaults that leave existing behaviour
+  unchanged, and list every such change in the report. The Prismatic dependencies go in
+  `models/prismatic/pyproject.toml` only; the env must still import `vlviz` (torch >= 2.15).
+  If the upstream package's pins conflict, install it without its dependency pins or load
+  the weights with your own minimal module code, and prove equivalence with `vlviz check`
+  (it compares `unembed(final site)` with the model's own logits; implement `logits`).
+- Token geometry must be right: `Stage.boxes` are in ORIGINAL image coordinates, so read
+  each checkpoint's image transform (naive resize, letterbox or crop) from its config and
+  encode it. Check where image tokens sit in the LLM sequence and that the prompt text
+  comes after them.
+- OSC: this direction's checkout only. Never touch `/fs/scratch/PAS2836/jacktaylor/VLViz`
+  (the user has queued jobs that read it) or existing folders under `vlviz_runs/llava15_7b`.
+  Build the env once on the login node (`cd models/prismatic && ~/.local/bin/uv sync`).
+  Prefetch every weight a load needs on the login node (checkpoint folders, the base LLM
+  tokenizer/config, timm backbones) with download commands, not by loading the model there;
+  jobs run with `HF_HUB_OFFLINE=1`. No API keys and no agents on the cluster.
+- Per job: at most 2.5 GPU-h and a 2:30 walltime request. All runs carry `--resume`, so a
+  job killed at walltime is resubmitted with the identical command.
+- Commit aggregate results only: for each run copy the header plus the `token_idx = -1`
+  rows of `metrics.csv` and the `manifest.json` into `research/experiments/encoder-prior/`,
+  plus figures (PNG). Per-token CSVs and `probes.pt` stay on scratch; fetch per-token CSVs
+  to a gitignored folder when drawing heatmaps.
+
+## Schedule (how to make the deadline)
+- Measured cost model: one protocol run is about 28,000 forward passes (8 × 3000 train,
+  2 × 1000 val-at, 1000 val, 1000 test). On LLaVA-1.5-7B with 576 image tokens and 14 sites
+  that is about 70 min on an A100 40 GB. Re-estimate from the e001 smoke for each
+  resolution before submitting. Expected total: 18 runs, 15 to 25 GPU-h.
+- Partitions: `debug-nextgen` starts in seconds but the QOS runs only 2 jobs per user at
+  once with a 1 h limit: use it for `check`, smokes and figure jobs. Put the 18 protocol runs
+  on `nextgen` as independent 1-GPU jobs submitted all at once (`max_jobs_in_flight: 20`);
+  short jobs usually leave the nextgen queue quickly by backfill, so request a tight
+  walltime (about 1.5 × the measured estimate, never the 2:30 ceiling by default). Never
+  serialize runs that could be pending in parallel.
+- After submitting, look at `squeue --me --start`. If nextgen start estimates would push
+  completion past 2026-11-12 10:00 EST, also route runs whose measured time is under 55 min
+  through `debug-nextgen`, two at a time, and consider `quad` for the rest.
+- Wakes fire when a listed job finishes (the loop ticks every 20 min). Keep every submitted
+  job id in `jobs` so the next wake happens. A wake lasts at most 90 min: commit and push
+  before long waits, and never sleep on the queue inside a wake.
+- Triage if time is short, in this order: drop e004; drop `recon`/`tokenmap` figures; drop
+  the 336px pair; never drop one of the four 224px checkpoints or the control.
+- At 2026-11-12 11:30 EST at the latest, start e005 with whatever has finished, mark
+  missing cells as "not finished", and write the report. Do not wait for stragglers.
 
 ## Log
 One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobids> | eNNN done <metric> | paused: <reason>`
