@@ -1,0 +1,21 @@
+[project]
+name = "vlviz-prismatic"
+version = "0.1.0"
+description = "Prismatic VLMs adapter for vlviz"
+requires-python = ">=3.11"
+dependencies = [
+    "accelerate>=1.15.0",
+    "protobuf",
+    "sentencepiece",
+    "timm==0.9.10",  # the pin of TRI-ML/prismatic-vlms: same ViT code, pos-embed resampling and data configs
+    "torch>=2.15.0",
+    "torchvision",
+    "transformers>=5.21.1",
+    "vlviz",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+vlviz = { path = "../..", editable = true }

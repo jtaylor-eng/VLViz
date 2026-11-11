@@ -1,6 +1,7 @@
 ---
 slug: encoder-prior
-title: "Does the vision encoder's training objective set where the LLM holds semantic, dense and verbalizable image information?"
+title: Does the vision encoder's training objective set where the LLM holds semantic,
+  dense and verbalizable image information?
 project: vlviz_prismatic_preemptive
 type: direction
 cluster: ascend
