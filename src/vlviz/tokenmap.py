@@ -75,6 +75,8 @@ def tokenmaps(adapter: Adapter, run_dir, out, images=(0, 1), depths=(0.5, 1.0), 
                 name_mask, syn_mask = tuned_lens.class_vocab_masks(vocab, names, data.synonyms, logp.shape[-1], dev)
                 eff = tuned_lens.effective_mask(logp.topk(cfg["topk"], -1).indices, name_mask, syn_mask)
                 p_true = (logp.exp() * eff[labels.clamp(min=0)]).sum(-1)
+                # classes with no matching vocab token cannot be scored: leave them untinted
+                p_true[~(name_mask | syn_mask).any(1)[labels.clamp(min=0)]] = float("nan")
                 words = [vocab[i].strip() if i < len(vocab) else "?" for i in logp.argmax(-1).tolist()]
                 panels.append(("tuned lens: top-1 token", words, p_true))
             if not panels:
@@ -86,7 +88,7 @@ def tokenmaps(adapter: Adapter, run_dir, out, images=(0, 1), depths=(0.5, 1.0), 
                 for (x0, y0, x1, y1), text, y, p in zip(cells.tolist(), texts, labels.tolist(), p_true.tolist()):
                     if x0 < 0 or y0 < 0 or x1 > 1 or y1 > 1:
                         continue
-                    if y >= 0:
+                    if y >= 0 and p == p:
                         ax.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, facecolor=cmap(p), alpha=0.6, linewidth=0))
                     ax.text((x0 + x1) / 2, (y0 + y1) / 2, text[:7], ha="center", va="center", fontsize=4.6,
                             color=INK if y >= 0 else MUTED, path_effects=halo)  # fmt: skip
