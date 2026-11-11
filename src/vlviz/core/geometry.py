@@ -74,3 +74,16 @@ def grid_bins(cells: Tensor, grid: int) -> Tensor:
     inside = (cx >= 0) & (cx < 1) & (cy >= 0) & (cy < 1)
     idx = (cy * grid).long() * grid + (cx * grid).long()
     return torch.where(inside, idx, torch.full_like(idx, grid * grid))
+
+
+def paste_patches(patches: Tensor, cells: Tensor, res: int, fill: float = 0.5) -> Tensor:
+    """Inverse of pixel_targets: lay each token's [3, p, p] patch over its cell on a
+    [3, res, res] canvas. Tokens whose cell is not inside the image are skipped;
+    uncovered pixels keep `fill`."""
+    canvas = torch.full((3, res, res), fill)
+    px = (cells.float().cpu() * res).round().long()
+    for patch, (x0, y0, x1, y1) in zip(patches.float().cpu(), px.tolist()):
+        if x0 < 0 or y0 < 0 or x1 > res or y1 > res or x1 <= x0 or y1 <= y0:
+            continue
+        canvas[:, y0:y1, x0:x1] = F.interpolate(patch[None], size=(y1 - y0, x1 - x0), mode="bilinear", align_corners=False)[0]
+    return canvas

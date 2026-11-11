@@ -1,4 +1,4 @@
-"""vlviz run | check | curves | heatmap. Run inside the model's env:
+"""vlviz run | check | recon | curves | heatmap. Run inside the model's env:
 uv run --project models/llava15 vlviz run --adapter models/llava15/adapter.py:make"""
 
 import argparse
@@ -29,7 +29,7 @@ def main() -> None:
     r.add_argument("--adapter", required=True, help="path/to/adapter.py:factory")
     r.add_argument("--arg", action="append", default=[], metavar="K=V", help="factory kwarg (repeatable)")
     kinds = {
-        "readouts": _csv(str), "sites": _csv(str), "views": _csv(str), "lambdas": _csv(float),
+        "readouts": _csv(str), "sites": _csv(str), "views": _csv(str), "lambdas": _csv(float), "val_at": _csv(int),
         "limit": int, "train_limit": int, "patch": int, "lens_rank": int, "data_root": str,
     }  # fmt: skip
     for f in fields(Config):
@@ -48,14 +48,22 @@ def main() -> None:
     c.add_argument("-o", "--out", required=True)
     c.add_argument("--view", default="none")
 
-    h = sub.add_parser("heatmap", help="per-token metric on the token grid, one panel per site")
-    h.add_argument("csv")
+    h = sub.add_parser("heatmap", help="per-token metric on the image grid: rows = model stages, columns = depth")
+    h.add_argument("csv", nargs="+")
     h.add_argument("-o", "--out", required=True)
     h.add_argument("--readout", default="dense")
     h.add_argument("--metric", default="r2")
-    h.add_argument("--grid", type=_csv(int), help="h,w")
-    h.add_argument("--sites", type=_csv(str))
+    h.add_argument("--depths", type=_csv(float), default=(0, 0.25, 0.5, 0.75, 1))
     h.add_argument("--view", default="none")
+
+    rc = sub.add_parser("recon", help="dense reconstructions of sample images across depth, from a run's ridge probes")
+    rc.add_argument("--adapter", required=True, help="path/to/adapter.py:factory")
+    rc.add_argument("--arg", action="append", default=[], metavar="K=V", help="factory kwarg (repeatable)")
+    rc.add_argument("--run", required=True, help="run directory holding probes.pt and manifest.json")
+    rc.add_argument("-o", "--out", required=True, help="output directory, one PNG per image")
+    rc.add_argument("--images", type=_csv(int), default=(0, 1), help="indices into the test split")
+    rc.add_argument("--depths", type=_csv(float), default=(0, 0.25, 0.5, 0.75, 1))
+    rc.add_argument("--data-root")
 
     a = ap.parse_args()
     if a.cmd == "run":
@@ -67,6 +75,11 @@ def main() -> None:
         from vlviz.check import check
 
         raise SystemExit(0 if check(_load_factory(a.adapter)(**dict(kv.split("=", 1) for kv in a.arg))) else 1)
+    elif a.cmd == "recon":
+        from vlviz.recon import reconstruct
+
+        adapter = _load_factory(a.adapter)(**dict(kv.split("=", 1) for kv in a.arg))
+        reconstruct(adapter, a.run, a.out, a.images, a.depths, a.data_root)
     elif a.cmd == "curves":
         from vlviz import plots
 
@@ -74,4 +87,4 @@ def main() -> None:
     else:
         from vlviz import plots
 
-        plots.token_heatmaps(a.csv, a.out, a.readout, a.metric, a.grid, a.sites and list(a.sites), a.view)
+        plots.token_heatmaps(a.csv, a.out, a.readout, a.metric, a.depths, a.view)

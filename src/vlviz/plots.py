@@ -65,43 +65,47 @@ def depth_curves(csv_paths, out: str | Path, split: str = "test", view: str = "n
     plt.close(fig)
 
 
-def token_heatmaps(
-    csv_path, out: str | Path, readout: str, metric: str, grid: tuple[int, int] | None = None,
-    sites: list[str] | None = None, view: str = "none",
-) -> None:  # fmt: skip
-    """Small multiples over sites: the per-token metric laid out on the token grid.
-    grid=(h, w); inferred as square when omitted. One shared sequential scale."""
+def nearest_sites(depth: dict[str, float], depths) -> list[str]:
+    """For each requested normalized depth, the site of one stage closest to it."""
+    return [min(depth, key=lambda s: abs(depth[s] - d)) for d in depths]
+
+
+def token_heatmaps(csv_paths, out: str | Path, readout: str, metric: str, depths=(0, 0.25, 0.5, 0.75, 1), view: str = "none") -> None:
+    """Cross-model comparison of where in the image a readout works. One row per
+    (model, condition, tag, stage), one column per normalized depth (the nearest site),
+    each panel the per-token metric on the image grid. One shared red-to-green scale."""
     import matplotlib
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.colors import LinearSegmentedColormap
 
-    per_site = defaultdict(dict)
-    for r in results.read(csv_path):
+    cells = defaultdict(lambda: defaultdict(dict))  # row key -> site -> {token_idx: value}
+    depth = defaultdict(dict)  # row key -> site -> depth_norm
+    for r in results.read(*csv_paths):
         if (r["readout"], r["metric"], r["view"], r["split"]) == (readout, metric, view, "test") and r["token_idx"] >= 0:
-            per_site[r["site"]][r["token_idx"]] = r["value"]
-    chosen = [s for s in (sites or per_site) if s in per_site]
-    if not chosen:
+            key = (r["model"], r["condition"], r["tag"], r["stage"])
+            cells[key][r["site"]][r["token_idx"]] = r["value"]
+            depth[key][r["site"]] = r["depth_norm"]
+    if not cells:
         raise ValueError(f"no per-token rows for {readout}/{metric} view={view}")
-    n = max(max(d) for d in per_site.values()) + 1
-    side = math.isqrt(n - 1) + 1
-    h, w = grid or (side, side)
-    if h * w < n:
-        raise ValueError(f"{n} tokens do not fit a {h}x{w} grid; pass grid=(h, w)")
-    vals = [v for s in chosen for v in per_site[s].values()]
-    cmap = LinearSegmentedColormap.from_list("seq", ["#cde2fb", "#5598e7", "#0d366b"])  # one hue, light -> dark
+    keys = list(cells)  # file order: stages appear in model order
+    chosen = {k: nearest_sites(depth[k], depths) for k in keys}
+    vals = [v for k in keys for s in chosen[k] for v in cells[k][s].values()]
+    cmap = LinearSegmentedColormap.from_list("red_green", ["#b2182b", "#f6d55c", "#1a9850"])
     cmap.set_bad(SURFACE)
 
-    cols = min(6, len(chosen))
-    nrows = math.ceil(len(chosen) / cols)
-    fig, axes = plt.subplots(nrows, cols, figsize=(2.0 * cols + 0.6, 2.2 * nrows), facecolor=SURFACE, squeeze=False)
-    for ax in axes.flat:
-        ax.axis("off")
-    for ax, site in zip(axes.flat, chosen):
-        cells = [[per_site[site].get(r * w + c, math.nan) for c in range(w)] for r in range(h)]
-        im = ax.imshow(cells, cmap=cmap, vmin=min(vals), vmax=max(vals))
-        ax.set_title(site, fontsize=8, color=INK)
+    fig, axes = plt.subplots(len(keys), len(depths), figsize=(2.0 * len(depths) + 1.6, 2.2 * len(keys) + 0.3), facecolor=SURFACE, squeeze=False)
+    for row, k in zip(axes, keys):
+        side = math.isqrt(max(max(d) for d in cells[k].values())) + 1
+        for ax, d, site in zip(row, depths, chosen[k]):
+            grid = [[cells[k][site].get(r * side + c, math.nan) for c in range(side)] for r in range(side)]
+            im = ax.imshow(grid, cmap=cmap, vmin=min(vals), vmax=max(vals))
+            ax.set_title(f"{d:.0%} depth · {site}", fontsize=8, color=INK)
+            ax.set_xticks([]), ax.set_yticks([])
+            for sp in ax.spines.values():
+                sp.set_visible(False)
+        row[0].set_ylabel("\n".join(filter(None, k)), fontsize=8, color=INK)
     cbar = fig.colorbar(im, ax=axes, fraction=0.03, pad=0.02)
     cbar.set_label(f"{readout} {metric}", fontsize=8, color=MUTED)
     cbar.ax.tick_params(labelsize=7, colors=MUTED, length=0)

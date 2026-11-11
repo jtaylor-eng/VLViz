@@ -18,6 +18,7 @@ from vlviz.core import geometry, tuned_lens
 from vlviz.core.controls import control_labels
 from vlviz.core.dense import Ridge
 from vlviz.core.semantic import LinearProbes, confusion, macro_f1
+from vlviz.core.semantic import key as site_key
 from vlviz.data.coco import Coco
 from vlviz.data.transforms import VIEWS, canonical
 from vlviz.hooks import capture
@@ -43,6 +44,7 @@ class Config:
     lr_lens: float = 1e-3
     wd_probe: float = 0.0  # decoupled weight decay (AdamW) on the semantic probes
     decay: bool = False  # cosine learning-rate decay to zero over the whole run
+    val_at: tuple[int, ...] = ()  # after these epochs (and the last) score val, keep each site's best probe
     lens_rank: int | None = None  # None = full-rank translators
     topk: int = 5
     grid: int = 24  # per-token rows of spatial stages are binned on a grid x grid map of the image
@@ -188,6 +190,33 @@ def run(adapter: Adapter, cfg: Config) -> Path:
         sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, steps) if opt and cfg.decay else None
         modules = {"semantic": sem, "control": ctrl, "lens": lens, "opt": opt, "sched": sched}
 
+        # Checkpoint selection (val_at): per (readout, site), the best val score so far, its
+        # epoch and a CPU copy of that site's probe. Semantic: macro-F1. Lens: negative KL.
+        best: dict = {}
+        val_hist: dict[str, dict[str, list]] = {}  # readout -> site -> [[epoch, score], ...]
+
+        @torch.no_grad()
+        def val_scores():
+            cf, kl, n = {}, {}, {}
+            for i in range(len(data["val"])):
+                enc, tg = prepare(data["val"][i], "none")
+                acts = forward(enc)
+                target = lens_target(acts, tg) if lens_sites else None
+                for s in sites:
+                    h, t = tokens(acts, tg, s)
+                    if sem and t["labels"] is not None and (m := t["labels"] >= 0).any():
+                        pred = sem.logits(s, h[m]).argmax(-1)
+                        cf[s] = cf.get(s, 0) + confusion(pred, t["labels"][m], n_classes)
+                    if s in lens_sites and s != final:
+                        kl[s] = kl.get(s, 0) + tuned_lens.kl_per_token(lens.logp(s, h, adapter.unembed), target).sum()
+                        n[s] = n.get(s, 0) + h.shape[0]
+            scores = {("semantic", s): macro_f1(c) for s, c in cf.items()}
+            scores.update({("lens", s): -float(v) / n[s] for s, v in kl.items()})
+            return scores
+
+        def probe_of(readout, s):
+            return (sem.heads if readout == "semantic" else lens.t)[site_key(s)]
+
         start_ep = 0
         if cfg.resume and ckpt.exists():
             state = torch.load(ckpt, map_location=dev)
@@ -197,6 +226,7 @@ def run(adapter: Adapter, cfg: Config) -> Path:
             for s, r in ridge.items():
                 r.W, r.xtx = state["ridge"][s], None
             start_ep, train_loss = state["epoch"], state["train_loss"]
+            best, val_hist = state["best"], state["val_hist"]
             print(f"resumed from {ckpt} at epoch {start_ep}", flush=True)
 
         def progress(tag, i, n, t0):
@@ -244,10 +274,19 @@ def run(adapter: Adapter, cfg: Config) -> Path:
             if ep == 0:
                 for r in ridge.values():
                     r.solve()
+            if opt and cfg.val_at and (ep + 1 in cfg.val_at or ep + 1 == cfg.epochs):
+                t0 = time.time()
+                for (readout, s), score in val_scores().items():
+                    val_hist.setdefault(readout, {}).setdefault(s, []).append([ep + 1, round(score, 4)])
+                    if (readout, s) not in best or score > best[(readout, s)]["score"]:
+                        weights = {k: v.detach().cpu().clone() for k, v in probe_of(readout, s).state_dict().items()}
+                        best[(readout, s)] = {"score": score, "epoch": ep + 1, "state": weights}
+                print(f"[val_at {ep + 1}] scored val in {(time.time() - t0) / 60:.1f} min", flush=True)
             state = {name: m.state_dict() for name, m in modules.items() if m is not None}
-            torch.save(
-                {**state, "ridge": {s: r.W for s, r in ridge.items()}, "epoch": ep + 1, "train_loss": train_loss}, ckpt
-            )
+            extra = {"epoch": ep + 1, "train_loss": train_loss, "best": best, "val_hist": val_hist}
+            torch.save({**state, "ridge": {s: r.W for s, r in ridge.items()}, **extra}, ckpt)
+        for (readout, s), b in best.items():
+            probe_of(readout, s).load_state_dict(b["state"])
 
         # ---- eval --------------------------------------------------------------
         meter, conf, scal = Meter(), {}, {}
@@ -382,6 +421,8 @@ def run(adapter: Adapter, cfg: Config) -> Path:
             [n for n, v in zip(data["train"].names, verbal.tolist()) if not v] if lens_sites else []
         ),
         "train_loss_per_epoch": train_loss,
+        "val_at": val_hist,  # semantic: macro-F1; lens: negative KL
+        "best_epoch": {r: {s: b["epoch"] for (rr, s), b in best.items() if rr == r} for r in val_hist},
         "peak_gpu_gb": round(torch.cuda.max_memory_allocated() / 2**30, 2) if dev.type == "cuda" else None,
         "walltime_s": round(time.time() - t_start, 1),
     }

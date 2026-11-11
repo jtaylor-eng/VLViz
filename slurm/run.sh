@@ -17,4 +17,7 @@ echo "sha $(git -C "$REPO" rev-parse HEAD)  model $MODEL  args $*"
 nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 VLVIZ_DATA=$SCRATCH/vlviz_data PYTHONUNBUFFERED=1
 cd "$TMPDIR"
-"$REPO/models/$MODEL/.venv/bin/vlviz" run --adapter "$REPO/models/$MODEL/adapter.py:make" --out "$SCRATCH/vlviz_runs" "$@"
+CMD=${CMD:-run}  # other subcommands: sbatch --export=ALL,CMD=recon ... slurm/run.sh <model> <args>
+OUT=()
+[ "$CMD" = run ] && OUT=(--out "$SCRATCH/vlviz_runs")
+"$REPO/models/$MODEL/.venv/bin/vlviz" "$CMD" --adapter "$REPO/models/$MODEL/adapter.py:make" "${OUT[@]}" "$@"
