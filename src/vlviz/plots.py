@@ -70,10 +70,18 @@ def nearest_sites(depth: dict[str, float], depths) -> list[str]:
     return [min(depth, key=lambda s: abs(depth[s] - d)) for d in depths]
 
 
-def token_heatmaps(csv_paths, out: str | Path, readout: str, metric: str, depths=(0, 0.25, 0.5, 0.75, 1), view: str = "none") -> None:
+RED_GREEN = ["#b2182b", "#f6d55c", "#1a9850"]
+
+
+def token_heatmaps(
+    csv_paths, out: str | Path, readout: str, metric: str, depths=(0, 0.25, 0.5, 0.75, 1), view: str = "none",
+    scale_stage: str | None = None,
+) -> None:  # fmt: skip
     """Cross-model comparison of where in the image a readout works. One row per
     (model, condition, tag, stage), one column per normalized depth (the nearest site),
-    each panel the per-token metric on the image grid. One shared red-to-green scale."""
+    each panel the per-token metric on the image grid. One shared red-to-green scale;
+    scale_stage (e.g. "llm") takes its bounds from that stage's rows only, so other
+    stages saturate instead of compressing it."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -91,8 +99,11 @@ def token_heatmaps(csv_paths, out: str | Path, readout: str, metric: str, depths
         raise ValueError(f"no per-token rows for {readout}/{metric} view={view}")
     keys = list(cells)  # file order: stages appear in model order
     chosen = {k: nearest_sites(depth[k], depths) for k in keys}
-    vals = [v for k in keys for s in chosen[k] for v in cells[k][s].values()]
-    cmap = LinearSegmentedColormap.from_list("red_green", ["#b2182b", "#f6d55c", "#1a9850"])
+    vals = [v for k in keys if scale_stage in (None, k[3]) for s in chosen[k] for v in cells[k][s].values()]
+    if not vals:
+        raise ValueError(f"no rows of stage {scale_stage!r} to take the color scale from")
+    clipped = any(not min(vals) <= v <= max(vals) for k in keys for s in chosen[k] for v in cells[k][s].values())
+    cmap = LinearSegmentedColormap.from_list("red_green", RED_GREEN)
     cmap.set_bad(SURFACE)
 
     fig, axes = plt.subplots(len(keys), len(depths), figsize=(2.0 * len(depths) + 1.6, 2.2 * len(keys) + 0.3), facecolor=SURFACE, squeeze=False)
@@ -106,8 +117,8 @@ def token_heatmaps(csv_paths, out: str | Path, readout: str, metric: str, depths
             for sp in ax.spines.values():
                 sp.set_visible(False)
         row[0].set_ylabel("\n".join(filter(None, k)), fontsize=8, color=INK)
-    cbar = fig.colorbar(im, ax=axes, fraction=0.03, pad=0.02)
-    cbar.set_label(f"{readout} {metric}", fontsize=8, color=MUTED)
+    cbar = fig.colorbar(im, ax=axes, fraction=0.03, pad=0.02, extend="both" if clipped else "neither")
+    cbar.set_label(f"{readout} {metric}" + (f"  (scale from {scale_stage} rows)" if scale_stage else ""), fontsize=8, color=MUTED)
     cbar.ax.tick_params(labelsize=7, colors=MUTED, length=0)
     cbar.outline.set_visible(False)
     fig.savefig(out, dpi=160, facecolor=SURFACE, bbox_inches="tight")

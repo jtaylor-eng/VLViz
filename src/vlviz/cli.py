@@ -1,4 +1,4 @@
-"""vlviz run | check | recon | curves | heatmap. Run inside the model's env:
+"""vlviz run | check | recon | tokenmap | curves | heatmap. Run inside the model's env:
 uv run --project models/llava15 vlviz run --adapter models/llava15/adapter.py:make"""
 
 import argparse
@@ -55,6 +55,17 @@ def main() -> None:
     h.add_argument("--metric", default="r2")
     h.add_argument("--depths", type=_csv(float), default=(0, 0.25, 0.5, 0.75, 1))
     h.add_argument("--view", default="none")
+    h.add_argument("--scale-stage", help="take the color bounds from this stage's rows only, e.g. llm")
+
+    tm = sub.add_parser("tokenmap", help="sample images with each token's top-1 class and top-1 lens word, tinted by p(true)")
+    tm.add_argument("--adapter", required=True, help="path/to/adapter.py:factory")
+    tm.add_argument("--arg", action="append", default=[], metavar="K=V", help="factory kwarg (repeatable)")
+    tm.add_argument("--run", required=True, help="run directory holding probes.pt and manifest.json")
+    tm.add_argument("-o", "--out", required=True, help="output directory, one PNG per (image, site)")
+    tm.add_argument("--images", type=_csv(int), default=(0, 1), help="indices into the test split")
+    tm.add_argument("--depths", type=_csv(float), default=(0.5, 1.0))
+    tm.add_argument("--stage", help="stage to draw; default: the lens stage")
+    tm.add_argument("--data-root")
 
     rc = sub.add_parser("recon", help="dense reconstructions of sample images across depth, from a run's ridge probes")
     rc.add_argument("--adapter", required=True, help="path/to/adapter.py:factory")
@@ -80,6 +91,11 @@ def main() -> None:
 
         adapter = _load_factory(a.adapter)(**dict(kv.split("=", 1) for kv in a.arg))
         reconstruct(adapter, a.run, a.out, a.images, a.depths, a.data_root)
+    elif a.cmd == "tokenmap":
+        from vlviz.tokenmap import tokenmaps
+
+        adapter = _load_factory(a.adapter)(**dict(kv.split("=", 1) for kv in a.arg))
+        tokenmaps(adapter, a.run, a.out, a.images, a.depths, a.stage, a.data_root)
     elif a.cmd == "curves":
         from vlviz import plots
 
@@ -87,4 +103,4 @@ def main() -> None:
     else:
         from vlviz import plots
 
-        plots.token_heatmaps(a.csv, a.out, a.readout, a.metric, a.depths, a.view)
+        plots.token_heatmaps(a.csv, a.out, a.readout, a.metric, a.depths, a.view, a.scale_stage)
