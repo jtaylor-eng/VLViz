@@ -13,3 +13,4 @@ wheels/
 /context/model_refs/ 
 COCO2017VAL/
 runs/
+worktrees/

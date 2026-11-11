@@ -1,4 +1,4 @@
-"""vlviz run | check | recon | tokenmap | curves | heatmap. Run inside the model's env:
+"""vlviz run | check | select | recon | tokenmap | curves | heatmap. Run inside the model's env:
 uv run --project models/llava15 vlviz run --adapter models/llava15/adapter.py:make"""
 
 import argparse
@@ -47,6 +47,11 @@ def main() -> None:
     c.add_argument("csv", nargs="+")
     c.add_argument("-o", "--out", required=True)
     c.add_argument("--view", default="none")
+    c.add_argument("--stages", type=_csv(str), help="only these stages, e.g. llm (a figure holds at most 8 lines)")
+
+    s = sub.add_parser("select", help="merge the learning-rate runs of the protocol: best run per site on val")
+    s.add_argument("csv", nargs="+")
+    s.add_argument("-o", "--out", required=True)
 
     h = sub.add_parser("heatmap", help="per-token metric on the image grid: rows = model stages, columns = depth")
     h.add_argument("csv", nargs="+")
@@ -99,7 +104,13 @@ def main() -> None:
     elif a.cmd == "curves":
         from vlviz import plots
 
-        plots.depth_curves(a.csv, a.out, view=a.view)
+        plots.depth_curves(a.csv, a.out, view=a.view, stages=a.stages)
+    elif a.cmd == "select":
+        import json
+
+        from vlviz import results
+
+        print(json.dumps(results.select(a.csv, a.out), indent=1))
     else:
         from vlviz import plots
 

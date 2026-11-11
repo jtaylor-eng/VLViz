@@ -39,3 +39,37 @@ def read(*paths: str | Path) -> list[dict]:
                 r["value"] = float(r["value"])
                 rows.append(r)
     return rows
+
+
+GROUP = {"semantic": "semantic", "control": "semantic", "lens": "lens", "dense": "dense"}
+
+
+def select(csv_paths, out: str | Path) -> dict:
+    """Merge runs that differ only in tag (the learning-rate grid) into one table: every
+    (model, condition, site) takes, per readout, the run that is best on val. Semantic
+    (and its control) by macro-F1, lens by KL, dense from the first run that has it (ridge
+    does not depend on the learning rate). Rows are written with tag "selected".
+    Returns {model/condition: {readout: {tag: number of sites that chose it}}}."""
+    rows = read(*csv_paths)
+    score: dict = {}
+    for r in rows:
+        if r["split"] != "val" or r["token_idx"] != -1:
+            continue
+        key = (r["model"], r["condition"], r["site"], GROUP[r["readout"]])
+        if (r["readout"], r["metric"]) == ("semantic", "macro_f1"):
+            score.setdefault(key, {})[r["tag"]] = r["value"]
+        elif (r["readout"], r["metric"]) == ("lens", "kl"):
+            score.setdefault(key, {})[r["tag"]] = -r["value"]
+        elif r["readout"] == "dense":
+            score.setdefault(key, {}).setdefault(r["tag"], 0.0)
+    chosen = {key: max(tags, key=tags.get) for key, tags in score.items()}  # ties: first run listed
+    kept = []
+    for r in rows:
+        if chosen.get((r["model"], r["condition"], r["site"], GROUP[r["readout"]])) == r["tag"]:
+            kept.append({**r, "tag": "selected"})
+    write(out, kept)
+    counts: dict = {}
+    for (model, condition, _, group), tag in chosen.items():
+        c = counts.setdefault(f"{model}/{condition}", {}).setdefault(group, {})
+        c[tag] = c.get(tag, 0) + 1
+    return counts

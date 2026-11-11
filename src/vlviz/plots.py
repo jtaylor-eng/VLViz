@@ -24,7 +24,7 @@ def _style(ax, title):
     ax.tick_params(colors=MUTED, labelsize=8, length=0)
 
 
-def depth_curves(csv_paths, out: str | Path, split: str = "test", view: str = "none") -> None:
+def depth_curves(csv_paths, out: str | Path, split: str = "test", view: str = "none", stages=None) -> None:
     """One panel per readout: headline metric vs normalized depth, one line per
     (model, condition, stage). More than 8 lines do not fit one palette: facet instead."""
     import matplotlib
@@ -33,6 +33,7 @@ def depth_curves(csv_paths, out: str | Path, split: str = "test", view: str = "n
     import matplotlib.pyplot as plt
 
     rows = [r for r in results.read(*csv_paths) if r["split"] == split and r["view"] == view and r["token_idx"] == -1]
+    rows = [r for r in rows if not stages or r["stage"] in stages]
     series = sorted({(r["model"], r["condition"], r["tag"], r["stage"]) for r in rows})
     if len(series) > len(SERIES):
         raise ValueError(f"{len(series)} series > {len(SERIES)} palette slots; plot fewer runs per figure")
