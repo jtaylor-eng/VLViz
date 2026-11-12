@@ -1,0 +1,26 @@
+sha 09b64c0c044de9e0022878e476531186f0189c8b  model prismatic  args --arg model_id=full-ft-one-stage+7b
+name, memory.total [MiB], driver_version
+NVIDIA A100-PCIE-40GB, 40960 MiB, 580.95.05
+prismatic full-ft-one-stage+7b: vision clip-vit-l-336px (checkpoint), 336px letterbox, llm vicuna-v15-7b
+PASS  site names are unique '<stage>.<i>'  57 sites
+PASS  lens_sites are sites, in the same order  
+PASS  [640x480] every site's stage is in Encoded.stages  ['llm', 'vit']
+PASS  [640x480] stage 'vit': pos and boxes well formed  576 tokens, 432 centred in the image, target patch 11 px at 224
+PASS  [640x480] stage 'llm': pos and boxes well formed  576 tokens, 432 centred in the image, target patch 11 px at 224
+PASS  [640x480] every tap fires  missing []
+PASS  [640x480] pos indexes every site's activation, values finite  bad []
+PASS  [640x480] forward is deterministic  
+PASS  [640x480] lens sites share one width  {4096}
+PASS  [640x480] unembed gives [N, vocab]  (576, 32064), 32001 vocab strings (ids beyond them never match a class)
+PASS  [640x480] unembed(final site) equals the model's logits  max abs diff 0
+PASS  [375x500] every site's stage is in Encoded.stages  ['llm', 'vit']
+PASS  [375x500] stage 'vit': pos and boxes well formed  576 tokens, 432 centred in the image, target patch 11 px at 224
+PASS  [375x500] stage 'llm': pos and boxes well formed  576 tokens, 432 centred in the image, target patch 11 px at 224
+PASS  [375x500] every tap fires  missing []
+PASS  [375x500] pos indexes every site's activation, values finite  bad []
+PASS  [375x500] forward is deterministic  
+PASS  [375x500] lens sites share one width  {4096}
+PASS  [375x500] unembed gives [N, vocab]  (576, 32064), 32001 vocab strings (ids beyond them never match a class)
+PASS  [375x500] unembed(final site) equals the model's logits  max abs diff 0
+PASS  vocab() marks word-initial tokens with a leading space  16409 word-initial, matched ['dog', 'car', 'person', 'table']
+OK

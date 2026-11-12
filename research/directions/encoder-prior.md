@@ -8,12 +8,59 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 45
-spent_gpu_hours: 0
+spent_gpu_hours: 0.33
 max_jobs_in_flight: 20
-jobs: []
-jobs_archived: []
-last_wake: null
-next_id: 1
+jobs:
+- 8528760
+- 8528761
+- 8528762
+- 8528763
+- 8528764
+- 8528765
+- 8528766
+- 8528767
+- 8528768
+- 8528769
+- 8528770
+- 8528771
+- 8528743
+- 8528744
+- 8528745
+- 8528746
+- 8528747
+- 8528748
+jobs_archived:
+- 8528618
+- 8528619
+- 8528620
+- 8528621
+- 8528647
+- 8528648
+- 8528660
+- 8528661
+- 8528662
+- 8528663
+- 8528664
+- 8528665
+- 8528666
+- 8528668
+- 8528669
+- 8528670
+- 8528671
+- 8528696
+- 8528697
+- 8528698
+- 8528705
+- 8528706
+- 8528707
+- 8528717
+- 8528718
+- 8528719
+- 8528740
+- 8528741
+- 8528742
+last_wake: 2026-11-11T19:20
+next_id: 4
 model: claude-fable-5-2
 effort: high
 fallback_model: claude-opus-5-5
@@ -155,3 +202,4 @@ one model's results before submitting the next model.
 
 ## Log
 One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobids> | eNNN done <metric> | paused: <reason>`
+2026-11-11 19:20  e001 done (adapter models/prismatic at 8c34045, no core edits; `vlviz check` OK on 6/6 checkpoints; caption sanity 6/6; smoke 8.3-9.4 img/s train at 224px, 5.5-6.3 at 336px, peak 17.5 GB; 0.33 GPU-h; predictions 4/4 hit; two adapter bugs fixed on the way: empty `downsampler` checkpoint entry, timm 0.9.10 hub import under huggingface_hub 2.4) | pair confirmed from config.json: one-stage+7b (stage finetune) vs full-ft-one-stage+7b (stage full-finetune), otherwise identical | e002 submitted 8528760-8528771 on debug-nextgen (12 runs, 1:00:00, two at a time, est. done ~01:00); first submitted on nextgen as 8528696-98, 8528705-07, 8528717-19, 8528740-42, cancelled unstarted when squeue --start showed 11:30-12:00 on 11-12 (fresh job: 16:04; quad: 11-13 19:31; debug-quad shares the 2-job debug QOS) | e003 submitted 8528743-8528748 on nextgen (6 runs, 2:15:00, est. start 05:00 for one, 11:30-11:48 for five) | est. cost 12 x 1.0 + 6 x 1.4 = 20 GPU-h of 44.7 left | next wake: TIMEOUT on a debug job = resubmit that run's identical protocol line (resumes); when a checkpoint has lo/mid/hi, run `vlviz select` and count lo/hi picks for the e004 trigger | USER DECISION (336px pair): (a) leave on nextgen, likely 'not finished' at the 11:30 cut; (b) after the 224px runs drain (~01:00), run each 336px run as two debug-nextgen segments (1 h + ~35 min resume, 12 debug jobs, done ~06:30) and cancel the nextgen twins. Recommend (b); it chops >1 h runs onto debug, which the OSC skill forbids in general, so the loop stays on (a) until told otherwise.

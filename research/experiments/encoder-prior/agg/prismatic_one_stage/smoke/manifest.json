@@ -1,0 +1,231 @@
+{
+  "model": "prismatic_one_stage",
+  "config": {
+    "out": "/fs/scratch/PAS2836/jacktaylor/vlviz_runs",
+    "condition": "baseline",
+    "tag": "smoke",
+    "readouts": [
+      "semantic",
+      "dense",
+      "lens"
+    ],
+    "sites": [
+      "vit.0",
+      "vit.6",
+      "vit.12",
+      "vit.17",
+      "vit.23",
+      "llm.0",
+      "llm.4",
+      "llm.8",
+      "llm.12",
+      "llm.16",
+      "llm.20",
+      "llm.24",
+      "llm.28",
+      "llm.32"
+    ],
+    "views": [
+      "none"
+    ],
+    "control": true,
+    "seed": 0,
+    "split_seed": 0,
+    "limit": 150,
+    "train_limit": null,
+    "data_root": null,
+    "epochs": 1,
+    "accum": 8,
+    "lr_probe": 0.001,
+    "lr_lens": 0.001,
+    "wd_probe": 0.0,
+    "decay": false,
+    "val_at": [],
+    "lens_rank": null,
+    "topk": 5,
+    "grid": 24,
+    "res": 224,
+    "patch": null,
+    "lambdas": [
+      0.0001,
+      0.001,
+      0.01,
+      0.1,
+      1.0
+    ],
+    "resume": false,
+    "no_probes": true
+  },
+  "git_sha": "f8427c431ccc57d9ca2d6e18a854828147ced4aa",
+  "sites": [
+    "vit.0",
+    "vit.6",
+    "vit.12",
+    "vit.17",
+    "vit.23",
+    "llm.0",
+    "llm.4",
+    "llm.8",
+    "llm.12",
+    "llm.16",
+    "llm.20",
+    "llm.24",
+    "llm.28",
+    "llm.32"
+  ],
+  "site_dims": {
+    "vit.0": 1024,
+    "vit.6": 1024,
+    "vit.12": 1024,
+    "vit.17": 1024,
+    "vit.23": 1024,
+    "llm.0": 4096,
+    "llm.4": 4096,
+    "llm.8": 4096,
+    "llm.12": 4096,
+    "llm.16": 4096,
+    "llm.20": 4096,
+    "llm.24": 4096,
+    "llm.28": 4096,
+    "llm.32": 4096
+  },
+  "patch": {
+    "vit": 10,
+    "llm": 10
+  },
+  "n_images": {
+    "train": 150,
+    "val": 150,
+    "test": 150
+  },
+  "lens_unverbalizable_classes": [
+    "bicycle",
+    "zebra",
+    "umbrella",
+    "skateboard",
+    "knife",
+    "pizza",
+    "cake",
+    "toilet"
+  ],
+  "train_loss_per_epoch": {
+    "lens": {
+      "llm.0": [
+        10.0458
+      ],
+      "llm.4": [
+        10.6125
+      ],
+      "llm.8": [
+        10.2223
+      ],
+      "llm.12": [
+        9.5937
+      ],
+      "llm.16": [
+        9.0817
+      ],
+      "llm.20": [
+        7.5874
+      ],
+      "llm.24": [
+        6.5806
+      ],
+      "llm.28": [
+        6.3561
+      ]
+    },
+    "semantic": {
+      "vit.0": [
+        3.9433
+      ],
+      "vit.6": [
+        3.8756
+      ],
+      "vit.12": [
+        3.917
+      ],
+      "vit.17": [
+        3.7612
+      ],
+      "vit.23": [
+        3.5675
+      ],
+      "llm.0": [
+        3.4919
+      ],
+      "llm.4": [
+        3.6805
+      ],
+      "llm.8": [
+        3.7003
+      ],
+      "llm.12": [
+        3.8586
+      ],
+      "llm.16": [
+        3.7096
+      ],
+      "llm.20": [
+        3.3663
+      ],
+      "llm.24": [
+        3.1203
+      ],
+      "llm.28": [
+        3.2027
+      ],
+      "llm.32": [
+        3.4826
+      ]
+    },
+    "control": {
+      "vit.0": [
+        4.6186
+      ],
+      "vit.6": [
+        4.6309
+      ],
+      "vit.12": [
+        4.5885
+      ],
+      "vit.17": [
+        4.6403
+      ],
+      "vit.23": [
+        4.644
+      ],
+      "llm.0": [
+        5.4239
+      ],
+      "llm.4": [
+        5.5145
+      ],
+      "llm.8": [
+        5.5632
+      ],
+      "llm.12": [
+        5.5681
+      ],
+      "llm.16": [
+        5.4794
+      ],
+      "llm.20": [
+        5.322
+      ],
+      "llm.24": [
+        5.2824
+      ],
+      "llm.28": [
+        5.226
+      ],
+      "llm.32": [
+        5.1938
+      ]
+    }
+  },
+  "val_at": {},
+  "best_epoch": {},
+  "peak_gpu_gb": 17.17,
+  "walltime_s": 97.7
+}
