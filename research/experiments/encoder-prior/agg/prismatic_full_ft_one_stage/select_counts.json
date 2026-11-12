@@ -1,8 +1,9 @@
 {
  "prismatic_full_ft_one_stage/baseline": {
   "lens": {
-   "p_hi": 6,
-   "p_mid": 3
+   "p_hi": 5,
+   "p_mid": 3,
+   "p_ext": 1
   },
   "semantic": {
    "p_mid": 7,

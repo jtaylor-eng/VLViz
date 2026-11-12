@@ -2,10 +2,11 @@
  "prismatic_dinov2_224px/baseline": {
   "lens": {
    "p_mid": 8,
-   "p_lo": 1
+   "p_hi": 1
   },
   "semantic": {
-   "p_mid": 3,
+   "p_hi": 2,
+   "p_mid": 1,
    "p_lo": 11
   },
   "dense": {
