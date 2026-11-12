@@ -1,0 +1,15 @@
+sha 71e862c4aa009740d0dddb7b448ace60d1165f72  model prismatic  args --readouts dense --limit 20 --tag smoke_dense --arg model_id=dinov2-224px+7b --sites vit.0,vit.6,vit.12,vit.17,vit.23,llm.0,llm.4,llm.8,llm.12,llm.16,llm.20,llm.24,llm.28,llm.32
+name, memory.total [MiB], driver_version
+NVIDIA A100-PCIE-40GB, 40960 MiB, 580.95.05
+NVIDIA A100-PCIE-40GB, 40960 MiB, 580.95.05
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1643: FutureWarning: `torch.jit.interface` is deprecated. Please use `torch.compile` instead.
+  warnings.warn(
+prismatic dinov2-224px+7b: vision dinov2-vit-l (timm pretrained), 224px letterbox, llm vicuna-v15-7b
+[train 0] 20/20  9.56 img/s  eta 0.0 min
+[val none] 20/20  12.80 img/s  eta 0.0 min
+[test none] 20/20  13.80 img/s  eta 0.0 min
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/prismatic_dinov2_224px/baseline/smoke_dense/metrics.csv (13482 rows) in 9.3 s

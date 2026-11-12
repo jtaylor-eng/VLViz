@@ -5,17 +5,12 @@ title: Does the vision encoder's training objective set where the LLM holds sema
 project: vlviz_prismatic_preemptive
 type: direction
 cluster: ascend
-status: active
+status: done
 wake: on_jobs
 budget_gpu_hours: 45
-spent_gpu_hours: 22.74
+spent_gpu_hours: 23.38
 max_jobs_in_flight: 20
-jobs:
-- 8531294
-- 8532161
-- 8532162
-- 8536193
-- 8536194
+jobs: []
 jobs_archived:
 - 8528618
 - 8528619
@@ -69,14 +64,21 @@ jobs_archived:
 - 8533809
 - 8534574
 - 8530797
-last_wake: '2026-11-12T00:20:01-05:00'
-next_id: 6
+- 8531294
+- 8532161
+- 8532162
+- 8536193
+- 8536194
+- 8536782
+- 8536783
+last_wake: '2026-11-12T01:40:13-05:00'
+next_id: 7
 model: claude-fable-5-2
 effort: high
 fallback_model: claude-opus-5-5
 max_turns: 200
 timeout_minutes: 90
-wakes: 7
+wakes: 8
 ---
 # Does the vision encoder's training objective set where the LLM holds semantic, dense and verbalizable image information?
 
@@ -220,3 +222,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-11-11 23:02  e003 done, 6/6 (full-ft lo/mid/hi 8528746-48 and one-stage hi 8528745 COMPLETED, 67-71 min each, 6.89 GPU-h for the record): dense R2 at vit.23 is HIGHER for the fine-tuned backbone, 0.396 vs 0.245 frozen (+0.15; higher at every site, +0.15 at llm.0, +0.05 at llm.32), so the prediction (lower, 60%) missed; semantic F1 0.013-0.023 lower from vit.23 to llm.16 and equal at llm.32 (0.644 vs 0.640); cost prediction hit | e002 partial 7/12: dinov2-224px lo (8528766, 53.0 min, 0.88 GPU-h) COMPLETED: lo-only semantic F1 0.656 at vit.23, 0.643 llm.0, 0.673 llm.32, above clip and siglip at every LLM site, and lens top-5 hit 1e-5 to 1e-4 at every LLM site (clip/siglip 0.12-0.13; control exactly 0; KL 0.37 at llm.0 vs 1.1): not a pipeline fault as far as check, caption sanity and the semantic probe at the same positions can tell, what the model ranks at image positions instead is unread until the dinov2 tokenmap (8532162); prediction (a) heading for a miss on its semantic half | dinov2 mid (8528767) TIMEOUT at 60.4 min in the final test pass (shared debug node a0126 at 5.9-9.8 img/s, mean 7.7 vs 9.6 for lo), first occurrence, epoch-8 checkpoint present: resubmitted identical line as 8533579 (-t 0:20:00, evaluation only) and moved ahead of the six older pending debug jobs with nice=7000 on those (own jobs only), so it runs at ~23:27 instead of ~01:30 and before figure job 8532162, which needs its probes.pt | e004: one-stage fired (semantic lo 12/14, lens hi 7/9) and full-ft fired (semantic lo 6/14, lens hi 6/9); p_ext submitted for both on nextgen, 8533808 and 8533809 (1:30:00, semantic 3e-4, lens 3e-3); test-only estimate is 2026-11-12 16:14, submitted anyway because the six e003 jobs started within 2.6 h against next-day estimates; unfinished at the 11:30 cut = 'not finished', unstarted = cancel | OSC checkout e828350 -> 3d97eae (no executed-code diff) | 11 jobs in flight of 20; finished-job total 14.01 GPU-h (e001 0.33, e002 6.79, e003 6.89); est. remaining: e002 4.2 (dinov2 hi + resume, in1k x3, mid resume) + e004 4.0 queued (2 x 0.85, 2 x 1.15) + up to 1.7 (dinov2, in1k p_ext) + figures 0.3 = ~10, ~24 of 45 in total | next wake (in1k lo ~23:27, dinov2 hi limit 23:31): refresh.sh; dinov2 hi is at 5.4-8.7 img/s and likely TIMEOUT in epoch 7 or the final evaluation: resubmit its identical line (-t 0:30:00 if only epoch 7 + evaluation are left); dinov2 dense R2 arrives with 8533579 (prediction (b) needs it above 0.724 at llm.0); when dinov2 has lo/mid/hi, its e004 trigger check (the lens readout is degenerate there, hit ~0: decide on val KL only and say so)
 2026-11-11 23:45  e002 partial 9/12: dinov2-224px p_mid resume (8533579, COMPLETED, 4.8 min, 0.08 GPU-h) and in1k-224px lo (8528769, COMPLETED, 42.4 min, 0.71 GPU-h, 11.2 img/s) done; dinov2 dense R2 0.874 at vit.23, 0.838 at llm.0, 0.813 at llm.32 (siglip 0.728 / 0.724 / 0.519, clip 0.273 / 0.279 / 0.274): highest of the three and nearly flat through the LLM, so the 21:50 reading 'the LLM discards pixel detail where it gets a lot' holds for siglip only; dinov2 lens top-5 hit is ~0 in the mid run too (under 1e-4, KL 0.33); in1k lo-only: semantic F1 0.583 llm.0, peak 0.618 at llm.12, 0.606 at llm.32 (lowest of four at the end), lens top-5 hit 0.146 at llm.0 (highest of four), object hit 0.279 | predictions, unscored until in1k mid/hi: (a) heading for a miss (5 of 8 comparisons reversed: dinov2 semantic above both aligned models, in1k lens hit above both), (b) dinov2 clears siglip's 0.724, now rests on in1k dense, (c) semantic group gap is -0.026 at llm.0 (reversed sign) and +0.005 at llm.32 | dinov2 p_hi (8528768) TIMEOUT at 60.1 min in epoch 7 of 8 (1.00 GPU-h; slow shared node a0131, 5.4-8.3 img/s; in1k runs at 11.2 on the same node now), 7 epochs checkpointed: resubmitted identical line as 8534574 (-t 0:30:00, debug-nextgen, at 3d97eae, nice 0 so it runs ahead of the four nice-7000 jobs, ~00:15-00:35); second timeout in e002 but a different run, first one completed on resume | e004: 336px p_ext 8533808/8533809 started 25 s after submission against a test-only estimate of 16:14 next day (queue prediction hit), in epoch 5 of 8 at 23:41, end ~00:10; clip/siglip p_ext still pending | in1k mid (8528770) and hi (8528771) running since 23:31/23:33, end ~00:15 | no new experiment record this wake (e001-e005 cover the backlog; next_id stays 6); OSC checkout stays at 3d97eae (records-only commits since, nothing on the cluster needs them) | 9 jobs in flight of 20; finished-job total 15.80 GPU-h (e001 0.33, e002 8.58, e003 6.89); est. remaining: in1k mid/hi 1.45 + dinov2 hi resume 0.25 + 336px p_ext 2.35 + clip/siglip p_ext 1.7 + dinov2/in1k p_ext up to 1.6 + figures 0.3 = ~7.7, ~23.5 of 45 in total | next wake (336px p_ext ~00:10, in1k mid/hi ~00:15, dinov2 hi ~00:35): refresh.sh; score e002 (a)-(c) once in1k and dinov2 have lo/mid/hi and set it done; e004 trigger checks + p_ext for dinov2 and in1k; score the 336px p_ext predictions
 2026-11-12 00:35  e002 done, 12/12 (in1k hi 8528771 42.5 min, in1k mid 8528770 56.2 min, dinov2 hi resume 8534574 10.9 min, all COMPLETED; the last two finished at 00:26-00:28, inside this wake; 10.41 GPU-h for the record): on test at llm.0 semantic F1 dinov2 0.643, siglip 0.599, in1k 0.583, clip 0.575; dense R2 dinov2 0.838, siglip 0.724, in1k 0.475, clip 0.279; lens top-5 hit in1k 0.146, siglip 0.131, clip 0.127, dinov2 1e-5 | predictions: (a) miss (3 of 8 comparisons hold), (b) miss (in1k dense is 0.249 below siglip), (c) hit as written but the semantic gap has the opposite sign at llm.0 (-0.026 -> +0.006; dense gap -0.155 -> -0.194) and the within-group spread (0.06) exceeds it, cost hit | the aligned / non-aligned grouping predicts none of the three readouts; dense falls through the LLM for siglip (-0.205) and in1k (-0.106), not for dinov2 (-0.025) or clip (-0.005); in1k semantic peaks at llm.12 (0.618) and ends lowest (0.606) | e004 partial 2/6: 336px p_ext 8533808 (66.95 min) and 8533809 (69.35 min) COMPLETED, 2.27 GPU-h: p_ext wins 0 of 14 semantic and 0 of 8 lens sites on both, selected test table identical to four decimals, so e003 stands; four 'wins N or more' predictions (45/45/20/40%) did not happen, table-stable and cost predictions hit | e004 triggers: dinov2 semantic lo 11/14 fired, lens not (mid 8/8); in1k semantic lo 12/14 and lens hi 4/8 fired; p_ext submitted 8536193 (dinov2, semantic 3e-4, lens 1e-3) and 8536194 (in1k, 3e-4 / 3e-3) on nextgen, 1:15:00, at c13a27d; --test-only said 11-14 11:18, squeue --start says 02:30; if still pending at the next wake with a debug slot free, cancel and resubmit the same line on debug (never both: shared output folder) | e005 partial: clip figure job 8530797 COMPLETED in 86 s, recon + tokenmap PNGs written with no core edit (both predictions hit), token geometry checked by eye on image 10977; per-image PNGs are 10 MB per checkpoint and stay on scratch for now (report: commit downscaled copies) | clip and siglip p_ext (8531294, 8532161) started 00:27 on debug, end ~01:17; figure job 8532162 (five checkpoints, with the dinov2 tokenmap) runs after them | OSC checkout 3d97eae -> c13a27d (no executed-code diff) | 5 jobs in flight of 20; finished-job total 19.92 GPU-h (e001 0.33, e002 10.41, e003 6.89, e004 2.27, e005 0.02); est. remaining: 4 p_ext 3.4 + figures 0.15 = ~3.6, ~23.5 of 45 in total | no new record (the dinov2 and in1k p_ext lines belong to e004; next_id stays 6) | next wake (~01:20): refresh.sh; clip and siglip p_ext sites-won and before/after tables, score their predictions; read the dinov2 tokenmap from 8532162 (what the model ranks at image positions) and write it into e002/e005; then e005's REPORT.md can be drafted from the final lo/mid/hi tables without waiting for the last two p_ext runs
+2026-11-12 01:55  done. Finished: e004 clip/siglip/in1k/dinov2 p_ext (8531294 0.96, 8532161 0.81, 8536194 0.69, 8536193 0.76 GPU-h; semantic p_ext wins 1/1/4/4 of 14, lens 0/8 everywhere, largest selected change +0.019, e004 done 6/6); e005 ep_figs 8532162 (0.12 GPU-h, recon+tokenmap for the other five, dinov2 tokenmap shows digits/punctuation at image positions); e006 smoke_dense 8536782 + p_dense 8536783 (0.12 GPU-h): dinov2 dense R2 = corrected values within 5e-5 (vit.23 0.536, llm.0 0.403, llm.32 0.313; e002's 0.874/0.838/0.813 were the resume-path artifact), 4/4 predictions hit, e002 carries a correction note (b still miss, 2/4; c still hit as written) | REPORT.md written (summary table, 6 findings, all predictions scored, no cell 'not finished'), RESULTS.md regenerated, figures refreshed | status done: backlog empty, all 30 runs finished, 23.38 of 45 GPU-h | USER DECISION: resume-path fault in src/vlviz/run.py (dense R2 vs E[pix^2] after --resume): (a) apply the two-line fix (save y_mean with W) on main; (b) leave it and check logs for 'resumed from' before trusting dense R2

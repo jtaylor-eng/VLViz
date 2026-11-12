@@ -1,12 +1,14 @@
 {
  "prismatic_in1k_224px/baseline": {
   "lens": {
-   "p_hi": 5,
-   "p_mid": 4
+   "p_hi": 4,
+   "p_mid": 4,
+   "p_ext": 1
   },
   "semantic": {
    "p_hi": 2,
-   "p_lo": 12
+   "p_lo": 8,
+   "p_ext": 4
   },
   "dense": {
    "p_mid": 14
