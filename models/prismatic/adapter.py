@@ -22,10 +22,16 @@ llm.0..llm.{L} (pre final norm)."""
 import json
 import re
 
-import timm
+import huggingface_hub
 import torch
 from accelerate import init_empty_weights
 from huggingface_hub import hf_hub_download
+
+if not hasattr(huggingface_hub, "repo_type_and_id_from_hf_id"):
+    # timm 0.9.10 imports this name (used only by its upload path) and silently disables all
+    # hub loading when it is missing; current huggingface_hub no longer exports it.
+    huggingface_hub.repo_type_and_id_from_hf_id = None
+import timm  # noqa: E402
 from torch import nn
 from torchvision.transforms import InterpolationMode
 from torchvision.transforms import functional as TVF
