@@ -8,7 +8,7 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 45
-spent_gpu_hours: 6.12
+spent_gpu_hours: 7.88
 max_jobs_in_flight: 20
 jobs:
 - 8528764
@@ -61,14 +61,14 @@ jobs_archived:
 - 8528763
 - 8528743
 - 8528744
-last_wake: '2026-11-11T21:06:00-05:00'
+last_wake: '2026-11-11T21:00:01-05:00'
 next_id: 6
 model: claude-fable-5-2
 effort: high
 fallback_model: claude-opus-5-5
 max_turns: 200
 timeout_minutes: 90
-wakes: 2
+wakes: 3
 ---
 # Does the vision encoder's training objective set where the LLM holds semantic, dense and verbalizable image information?
 

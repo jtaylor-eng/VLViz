@@ -1,10 +1,16 @@
 {
  "prismatic_siglip_224px/baseline": {
   "lens": {
-   "p_lo": 9
+   "p_hi": 6,
+   "p_mid": 3
   },
   "semantic": {
-   "p_lo": 14
+   "p_hi": 1,
+   "p_mid": 1,
+   "p_lo": 12
+  },
+  "dense": {
+   "p_mid": 14
   }
  }
 }
