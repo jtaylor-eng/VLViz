@@ -1,0 +1,10 @@
+{
+ "prismatic_in1k_224px/baseline": {
+  "lens": {
+   "p_lo": 9
+  },
+  "semantic": {
+   "p_lo": 14
+  }
+ }
+}
