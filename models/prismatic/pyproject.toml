@@ -19,3 +19,8 @@ package = false
 
 [tool.uv.sources]
 vlviz = { path = "../..", editable = true }
+
+[dependency-groups]
+dev = [
+    "matplotlib>=3.11.2",  # figures only: vlviz curves, heatmap, recon, tokenmap
+]
