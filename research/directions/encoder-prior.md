@@ -8,11 +8,9 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 45
-spent_gpu_hours: 0.33
+spent_gpu_hours: 3.72
 max_jobs_in_flight: 20
 jobs:
-- 8528760
-- 8528761
 - 8528762
 - 8528763
 - 8528764
@@ -29,6 +27,7 @@ jobs:
 - 8528746
 - 8528747
 - 8528748
+- 8530797
 jobs_archived:
 - 8528618
 - 8528619
@@ -59,13 +58,16 @@ jobs_archived:
 - 8528740
 - 8528741
 - 8528742
-last_wake: 2026-11-11T19:20
+- 8528760
+- 8528761
+last_wake: '2026-11-11T20:32:00-05:00'
 next_id: 4
 model: claude-fable-5-2
 effort: high
 fallback_model: claude-opus-5-5
 max_turns: 200
 timeout_minutes: 90
+wakes: 1
 ---
 # Does the vision encoder's training objective set where the LLM holds semantic, dense and verbalizable image information?
 
@@ -203,3 +205,4 @@ one model's results before submitting the next model.
 ## Log
 One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobids> | eNNN done <metric> | paused: <reason>`
 2026-11-11 19:20  e001 done (adapter models/prismatic at 8c34045, no core edits; `vlviz check` OK on 6/6 checkpoints; caption sanity 6/6; smoke 8.3-9.4 img/s train at 224px, 5.5-6.3 at 336px, peak 17.5 GB; 0.33 GPU-h; predictions 4/4 hit; two adapter bugs fixed on the way: empty `downsampler` checkpoint entry, timm 0.9.10 hub import under huggingface_hub 2.4) | pair confirmed from config.json: one-stage+7b (stage finetune) vs full-ft-one-stage+7b (stage full-finetune), otherwise identical | e002 submitted 8528760-8528771 on debug-nextgen (12 runs, 1:00:00, two at a time, est. done ~01:00); first submitted on nextgen as 8528696-98, 8528705-07, 8528717-19, 8528740-42, cancelled unstarted when squeue --start showed 11:30-12:00 on 11-12 (fresh job: 16:04; quad: 11-13 19:31; debug-quad shares the 2-job debug QOS) | e003 submitted 8528743-8528748 on nextgen (6 runs, 2:15:00, est. start 05:00 for one, 11:30-11:48 for five) | est. cost 12 x 1.0 + 6 x 1.4 = 20 GPU-h of 44.7 left | next wake: TIMEOUT on a debug job = resubmit that run's identical protocol line (resumes); when a checkpoint has lo/mid/hi, run `vlviz select` and count lo/hi picks for the e004 trigger | USER DECISION (336px pair): (a) leave on nextgen, likely 'not finished' at the 11:30 cut; (b) after the 224px runs drain (~01:00), run each 336px run as two debug-nextgen segments (1 h + ~35 min resume, 12 debug jobs, done ~06:30) and cancel the nextgen twins. Recommend (b); it chops >1 h runs onto debug, which the OSC skill forbids in general, so the loop stays on (a) until told otherwise.
+2026-11-11 20:32  e002 partial 2/12: clip-224px lo (8528760) and mid (8528761) COMPLETED, 48.6 min and 0.81 GPU-h each, 10.1 img/s train (smoke said 8.5, so a 224px run is ~49 min); clip-224px test, select over lo+mid only: semantic F1 0.575 llm.0 -> 0.644 llm.32 (control 0.011), dense R2 0.91 vit 25% -> 0.27 vit.23, 0.27-0.31 in the LLM, lens top-5 hit flat 0.119-0.128: same shape as LLaVA-1.5; predictions not scorable yet | e004 trigger pending clip hi (finishes ~20:52): so far semantic picks lo at 12/14 sites, lens picks mid at 8/9 | e003 running: 8528743/44 started 19:44, 6.8 img/s, ~65 min per run; squeue --start now 23:00, 06:00, 07:00, 08:30 for the other four, so the pair finishes ~10:00 and the earlier (a)/(b) decision is moot unless estimates slip past 09:30 | e005 opened early, submitted 8530797 (debug, recon+tokenmap for clip-224px, runs ~00:10 behind the e002 queue): refresh.sh (fetch, select, curves, heatmaps; CPU) works; found and fixed matplotlib missing from the Prismatic env (dev group, additive lock, `uv sync --frozen` on OSC while jobs ran, nothing replaced); OSC checkout moved 09b64c0 -> c7b3990 (no executed-code diff) | next_id stays 4: e004 is reserved for the edge extension and e005 exists, so after e004 set next_id 6 | est. total still ~18 GPU-h of 45 without e004 | USER DECISION (224px heatmaps): the 24-bin token grid aliases 16x16-token models (64 of 576 bins empty, stripes); (a) draw as is with a caption, (b) also a 2x2-pooled 12x12 version from a script under research/ (approximate), (c) additive `--pool` in vlviz heatmap (core edit). Default: (a), and (b) if time allows.
