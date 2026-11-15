@@ -5,8 +5,8 @@ project: vlviz_prismatic_preemptive
 type: direction
 cluster: ascend
 status: active
-wake: on_jobs
-budget_gpu_hours: 100
+wake: now
+budget_gpu_hours: 20
 spent_gpu_hours: 0
 max_jobs_in_flight: 4
 jobs: []
@@ -15,6 +15,8 @@ last_wake: null
 next_id: 1
 model: claude-fable-5-2
 effort: high
+max_turns: 200
+timeout_minutes: 90
 ---
 # Do the VLViz readouts measure local perceptual information once label noise, context, low-frequency colour and lens self-reference are controlled?
 
@@ -23,22 +25,151 @@ direction on the next tick when `now`, otherwise only when a listed job finishes
 `jobs` = ids currently in flight; finished ids move to `jobs_archived` (never delete ids,
 they feed the GPU-hour accounting). `budget_gpu_hours` is a hard stop. `model`/`effort`/`max_turns`/`timeout_minutes` override the registry defaults for this direction only (null = registry). Optional `max_wakes: N` pauses the direction after N wakes.
 
+Read first: `AGENTS.md` (package, adapter contract, v1 frozen protocol, OSC paths),
+`research/experiments/encoder-prior/REPORT.md` (v1 results on six Prismatic checkpoints, the
+numbers this direction re-examines), `src/vlviz/run.py`, `src/vlviz/core/*.py`,
+`context/writeups/experiment_plan.tex` ("Measurement Framework" and "Schedule": the week-1
+validation list includes a text-trained tuned lens check that was never run). This branch
+already contains `direction/encoder-prior` merged in (Prismatic adapter, records); `main` does
+not yet.
+
 ## Goal
-What question this direction answers and what result would settle it.
+Replace the three v1 readouts with versions whose level reflects local information in the token
+rather than artefacts of the readout, show the before/after on the six Prismatic checkpoints and
+LLaVA-1.5-7B, and leave a v2 protocol script ready for the remaining six axes. Settled when
+`research/experiments/readouts-v2/REPORT.md` has, per model and site on the test split: v1 vs
+v2 semantic (macro-F1, within-image accuracy, oracle baselines), dense R² split into patch-mean
+and detail parts (ridge, plus MLP and prior control at a few sites), and lens top-5 hit under
+the logit lens and a text-trained lens; with 3 split seeds for v2 and every prediction scored.
 
 ## Theory
-Why it might work. Cite the proposal / paper sections. Note the strongest counter-argument.
+Three problems with v1, two measured on CPU from the COCO val2017 annotations (all 5000
+images, 16 x 16 grid, `geometry.box_labels` rule; scripts in `research/experiments/readouts-v2/prelim/`):
+
+1. **Semantic labels are box labels, and the score is reachable from image context alone.**
+   Only 0.619 of box-labelled tokens have their centre on the assigned instance's mask (0.640 on
+   any mask of that class). A position-blind oracle that labels every token with the image's
+   majority box label scores token accuracy 0.749 and macro-F1 0.611. The v1 LLM sites score
+   accuracy 0.68 to 0.78 and macro-F1 0.55 to 0.67: the same band. v1 cannot tell local object
+   identity from "what is the main object in this image".
+2. **Dense R² is mostly patch-mean colour.** Predicting each 14 px cell by its true mean colour
+   gives R² 0.788 over 1000 images at 224 px (0.839 for 9 px cells). SigLIP `llm.0` (0.724) is
+   about 92% of that; CLIP `llm.0` (0.279) is below it. The blurry reconstructions mean
+   within-cell detail is not linearly available; v1 does not say whether it is present at all.
+3. **The tuned lens is self-referential.** Each site's translator is trained to match the
+   model's own final-layer distribution at image positions, so top-5 hit converges to the final
+   layer's hit at every depth (CLIP 224: 0.127 at `llm.0`, 0.122 at `llm.32`, where `llm.32`
+   has no translator). "Flat in depth" is by construction; DINOv2's ~0 is its final layer
+   emitting digits and punctuation at image positions.
+
+Also: the semantic SGD probe had not converged (F1 0.461/0.486/0.505 at 2/4/8 epochs, the lowest
+LR picked at most sites), and every v1 number is one seed.
+
+Strongest counter-argument: the v1 levels may be right, and the fixes only re-label them. If
+within-image accuracy is near chance, R²_detail near 0 even for an MLP, and both lenses near 0
+at every LLM site, then the LLM sites really carry mostly global semantics and mean colour, and
+v1's conclusions stand with better-controlled numbers. That outcome is a result, not a failure.
 
 ## Hypothesis backlog
-Ordered. The agent takes from the top unless results change the plan, and records why
-when it deviates.
-1.
-2.
+Work top to bottom. e003 and e005/e006 may run in parallel once e002 is merged on this branch.
+
+1. **e001, CPU baselines on the frozen test split (no GPU).** Recompute the three prelim numbers
+   on the 1k test split (split seed 0) for each model's actual token grid and geometry (read
+   each adapter's `Stage.boxes`; Prismatic 224 px 16 x 16 and 14 x 14, 336 px 24 x 24, LLaVA
+   24 x 24): fraction of box-labelled tokens on mask, majority-label oracle (accuracy, macro-F1)
+   under box labels and under mask labels, within-image chance, patch-mean oracle R². Prediction:
+   every number within 0.03 of the val-wide prelim values at the 16 x 16 grid (80%).
+2. **e002, core changes (additive, flags default to v1).** In `src/vlviz`:
+   - `--labels box|mask`: mask labels rasterize the COCO instance polygons (no new dependency;
+     PIL is enough). A token gets the class whose instance mask covers at least 50% of its cell
+     (largest coverage wins); `--background exclude|class` (default `exclude`: tokens on no
+     mask are unlabelled, as tokens outside every box are in v1; `class` adds an 81st class).
+   - Semantic metrics added as new rows: `within_acc` (argmax restricted to the classes present
+     in the image, on images with at least two present classes), `within_chance`, and the
+     majority-label oracle (`oracle_acc`, `oracle_macro_f1`) computed from labels only.
+   - `--semantic-solver sgd|lstsq`: closed-form least squares onto one-hot targets from streamed
+     X^T X over labelled tokens, on the same parameter-free LayerNorm inputs as `LinearProbes`,
+     reusing `core/dense.Ridge`; lambda chosen on val by macro-F1; one pass, no LR, no epochs.
+     Offer inverse-class-frequency sample weights (frequencies from the labels, computed before
+     the pass) and pick weighted vs unweighted on val.
+   - Dense metrics added as rows: `r2_mean` (per-cell mean colour, 3 values) and `r2_detail`
+     (residual after each cell's own mean), both from the existing ridge prediction.
+   - `--lens-mode tuned|logit|text`: `logit` = zero translator at every LLM site (the existing
+     zero-init, untrained); `text` = translators loaded from a file written by a new
+     `vlviz textlens` command (see e006). `tuned` stays the v1 behaviour.
+   - An eval-only path that loads a v1 run's `probes.pt` and scores the new metrics on test
+     (for e003).
+   Verify: unit tests for mask labelling and the lstsq solver on synthetic data (CPU);
+   `vlviz check` OK for llava15 and one Prismatic checkpoint; a v1-default smoke whose existing
+   metric rows are identical to a smoke at the pre-change SHA (same seed, `--limit 150`).
+   Prediction: the identity check passes on the first try (60%).
+3. **e003, re-score the v1 probes (step 1 of the plan; debug-nextgen).** All 28 Prismatic runs
+   kept `probes.pt` under `/fs/scratch/PAS2836/jacktaylor/vlviz_runs/prismatic_*/baseline/p_*`
+   (and `llava15_7b/baseline`). Score test with box labels (v1 labels, so the delta is the
+   metric only), keep the v1 per-site selection (same winning run per site as
+   `research/experiments/encoder-prior/agg/<model>/selected.csv`), add the logit lens. Compute
+   dense SST against the test targets' own mean (the dinov2 `p_hi` run was resumed and its
+   ridge `y_mean` is wrong). Cost: about 1k forwards per run at the measured ~9 img/s (e002 of
+   encoder-prior: 0.87 GPU-h per 28k-forward run), so about 1.2 GPU-h for all 29 runs.
+   Predictions: (a) logit-lens top-5 hit below 0.02 at `llm.0` to `llm.16` for all six
+   Prismatic checkpoints (55%); (b) `r2_detail` below 0.10 at every LLM site for all six (70%);
+   (c) `within_acc - within_chance` above 0.15 at `llm.32` for all six (60%).
+4. **e004, lstsq vs the v1 logistic probe.** One v2 pass with `--labels box --semantic-solver
+   lstsq` on clip-224px and dinov2-224px; compare macro-F1 per site with the v1 selected values.
+   Prediction: within 0.03 of v1 at 10 or more of 14 sites on both (50%). If lstsq is worse by
+   more than 0.05 at more than 4 sites on both models, switch the v2 solver to logistic
+   regression fit to convergence (L-BFGS) on cached labelled-token features (labelled tokens are
+   about 43% of tokens: roughly 3 GB per LLM site at 224 px), record why, and continue.
+5. **e005, dense MLP at a few sites (cached activations).** Models siglip-224px, clip-224px,
+   dinov2-224px; sites: projector input (encoder 100%), `llm.0`, `llm.16`, `llm.32`. Cache all
+   image tokens, train/val/test, fp16, under `/fs/scratch/PAS2836/jacktaylor/vlviz_runs/cache_readouts_v2`
+   (about 34 GB per model; cap 150 GB; delete once e005 numbers are committed). Fit per site:
+   ridge (must reproduce v1/e003 R² within 0.01), a one-hidden-layer MLP (width 2048, GELU,
+   AdamW, LR in {1e-4, 3e-4, 1e-3} chosen on val, early stopping on val), and a prior control:
+   the same MLP fed only the token's position and the multi-hot of classes present in the image.
+   Report R² total, mean, detail for all three. Predictions: (a) MLP gains less than 0.05
+   `r2_detail` over ridge at every LLM site (55%); (b) prior-control total R² below 0.35 for all
+   three models (60%).
+6. **e006, text-trained lens.** `vlviz textlens`: run each model's LLM text-only on the COCO
+   captions of the train-split images (`captions_val2017.json` is in
+   `datasets/COCO2017VAL/annotations_trainval2017.zip` locally; copy to `VLVIZ_DATA` on scratch),
+   train full-rank translators per LLM site to the final layer's distribution at text positions
+   (Belrose et al. setup), lens LR from {1e-4, 3e-4, 1e-3} on val-split captions. One lens per
+   checkpoint (each Prismatic checkpoint fine-tuned its LLM). Prediction: at `llm.16` the
+   text-lens top-5 hit exceeds the logit-lens hit for at least 4 of the 6 Prismatic models (55%).
+7. **e007, v2 protocol on all seven models x split seeds {0, 1, 2}.** Write
+   `slurm/protocol_v2.sh` (one job per model and seed): `--labels mask --background exclude
+   --semantic-solver lstsq` (or the e004 fallback), ridge dense with the split metrics,
+   `--lens-mode logit` and `text`, oracle rows, the same 14-site subset as v1 (encoder
+   0/25/50/75/100%, `llm.0, 4, ..., 32`; LLaVA the same depths). 21 runs; about 5k forwards each,
+   so about 0.2 GPU-h per Prismatic run and 0.3 for LLaVA (estimate from the measured rates; probe
+   one run first and re-estimate). Predictions: (a) across-seed std of macro-F1 at most 0.015 at
+   every LLM site (60%); (b) at `llm.0`, `r2_mean` above 0.6 for SigLIP and below 0.35 for frozen
+   CLIP 224 (70%); (c) the 224 px models' ordering by `within_acc` at `llm.0` matches the v1
+   macro-F1 ordering dinov2 > siglip > in1k > clip (35%).
+8. **e008, report and figures.** REPORT.md: v1 vs v2 tables per readout; depth curves with the
+   oracle lines and seed bands (PNG); dense split plots; e005 table; every prediction scored; a
+   verdict per readout (fixed / unchanged / v1 was right); a proposed v2 frozen-protocol text
+   for `AGENTS.md`, written in REPORT.md only (the user decides whether to adopt it).
 
 ## Constraints
-- Files the agent may change:
-- Fixed protocol (data, eval, seeds, metric, checkpoint selection):
-- Per-experiment ceiling (GPU-hours, walltime):
+- Files the agent may change: `src/vlviz/**` (additive, every new behaviour behind a flag whose
+  default reproduces v1 exactly), `tests/**`, new `slurm/*` scripts, `models/*/adapter.py` only
+  if a new readout needs something the adapter does not expose (record why), `research/**`
+  under `readouts-v2`.
+- May not change: v1 defaults or the v1 `slurm/protocol.sh`, `AGENTS.md`, the root
+  `pyproject.toml`, models' pinned dependencies, `context/**`, `research/**/encoder-prior/**`,
+  the v1 run directories on scratch (read-only), the `main` branch. The `--resume` ridge
+  `y_mean` bug in `run.py` is out of scope (awaiting the user's decision); v2 runs are a single
+  pass and must not use `--resume`.
+- Fixed protocol: COCO val2017, 3k/1k/1k split; split seed 0 for e001 to e006, seeds {0, 1, 2}
+  in e007; test is never used for any selection (lambda, LR, weighting, run); top-5 matching
+  with synonym fallback unchanged.
+- Per-job ceiling: 2 GPU-h and 4 h walltime; debug-nextgen for anything under 1 h; desktop
+  `gpu-run` only for tests that fit 12 GB (a 7B model in fp16 does not; use debug-nextgen).
+- Storage: runs under `/fs/scratch/PAS2836/jacktaylor/vlviz_runs/<model>/baseline/v2_*`; the
+  activation cache as in e005.
 
 ## Log
 One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobids> | eNNN done <metric> | paused: <reason>`
+2026-11-15  created by the user's request (plan steps 1 to 3 of the v1 review); encoder-prior merged into this branch, not into main
