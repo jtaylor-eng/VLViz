@@ -1,0 +1,17 @@
+{
+ "prismatic_one_stage/baseline": {
+  "lens": {
+   "p_hi": 6,
+   "p_mid": 2,
+   "p_ext": 1
+  },
+  "semantic": {
+   "p_mid": 1,
+   "p_hi": 1,
+   "p_lo": 12
+  },
+  "dense": {
+   "p_mid": 14
+  }
+ }
+}

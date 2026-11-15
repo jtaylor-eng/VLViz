@@ -1,0 +1,297 @@
+sha 3d97eae60f6995b0bf7de11bd043af74a26098c7  model prismatic  args --epochs 8 --decay --val-at 4 --control --resume --readouts semantic,lens --lr-probe 3e-4 --lr-lens 3e-3 --tag p_ext --arg model_id=clip-224px+7b --sites vit.0,vit.6,vit.12,vit.17,vit.23,llm.0,llm.4,llm.8,llm.12,llm.16,llm.20,llm.24,llm.28,llm.32
+name, memory.total [MiB], driver_version
+NVIDIA A100-PCIE-40GB, 40960 MiB, 580.95.05
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1643: FutureWarning: `torch.jit.interface` is deprecated. Please use `torch.compile` instead.
+  warnings.warn(
+prismatic clip-224px+7b: vision clip-vit-l (timm pretrained), 224px letterbox, llm vicuna-v15-7b
+[train 0] 100/3000  8.06 img/s  eta 6.0 min
+[train 0] 200/3000  7.38 img/s  eta 6.3 min
+[train 0] 300/3000  7.15 img/s  eta 6.3 min
+[train 0] 400/3000  7.67 img/s  eta 5.7 min
+[train 0] 500/3000  7.96 img/s  eta 5.2 min
+[train 0] 600/3000  8.26 img/s  eta 4.8 min
+[train 0] 700/3000  8.48 img/s  eta 4.5 min
+[train 0] 800/3000  8.27 img/s  eta 4.4 min
+[train 0] 900/3000  8.36 img/s  eta 4.2 min
+[train 0] 1000/3000  8.34 img/s  eta 4.0 min
+[train 0] 1100/3000  8.30 img/s  eta 3.8 min
+[train 0] 1200/3000  8.33 img/s  eta 3.6 min
+[train 0] 1300/3000  8.44 img/s  eta 3.4 min
+[train 0] 1400/3000  8.09 img/s  eta 3.3 min
+[train 0] 1500/3000  8.05 img/s  eta 3.1 min
+[train 0] 1600/3000  7.95 img/s  eta 2.9 min
+[train 0] 1700/3000  7.86 img/s  eta 2.8 min
+[train 0] 1800/3000  7.74 img/s  eta 2.6 min
+[train 0] 1900/3000  7.72 img/s  eta 2.4 min
+[train 0] 2000/3000  7.81 img/s  eta 2.1 min
+[train 0] 2100/3000  7.83 img/s  eta 1.9 min
+[train 0] 2200/3000  7.70 img/s  eta 1.7 min
+[train 0] 2300/3000  7.77 img/s  eta 1.5 min
+[train 0] 2400/3000  7.79 img/s  eta 1.3 min
+[train 0] 2500/3000  7.83 img/s  eta 1.1 min
+[train 0] 2600/3000  7.85 img/s  eta 0.8 min
+[train 0] 2700/3000  7.89 img/s  eta 0.6 min
+[train 0] 2800/3000  7.94 img/s  eta 0.4 min
+[train 0] 2900/3000  7.98 img/s  eta 0.2 min
+[train 0] 3000/3000  8.03 img/s  eta 0.0 min
+[train 0] semantic mean train loss over sites: 2.0436
+[train 0] control mean train loss over sites: 4.6508
+[train 0] lens mean train loss over sites: 3.4153
+[train 1] 100/3000  10.04 img/s  eta 4.8 min
+[train 1] 200/3000  10.05 img/s  eta 4.6 min
+[train 1] 300/3000  10.09 img/s  eta 4.5 min
+[train 1] 400/3000  10.07 img/s  eta 4.3 min
+[train 1] 500/3000  10.09 img/s  eta 4.1 min
+[train 1] 600/3000  10.08 img/s  eta 4.0 min
+[train 1] 700/3000  10.09 img/s  eta 3.8 min
+[train 1] 800/3000  10.09 img/s  eta 3.6 min
+[train 1] 900/3000  10.10 img/s  eta 3.5 min
+[train 1] 1000/3000  10.08 img/s  eta 3.3 min
+[train 1] 1100/3000  9.72 img/s  eta 3.3 min
+[train 1] 1200/3000  9.75 img/s  eta 3.1 min
+[train 1] 1300/3000  9.76 img/s  eta 2.9 min
+[train 1] 1400/3000  9.74 img/s  eta 2.7 min
+[train 1] 1500/3000  9.46 img/s  eta 2.6 min
+[train 1] 1600/3000  9.50 img/s  eta 2.5 min
+[train 1] 1700/3000  9.09 img/s  eta 2.4 min
+[train 1] 1800/3000  9.06 img/s  eta 2.2 min
+[train 1] 1900/3000  8.80 img/s  eta 2.1 min
+[train 1] 2000/3000  8.74 img/s  eta 1.9 min
+[train 1] 2100/3000  8.76 img/s  eta 1.7 min
+[train 1] 2200/3000  8.81 img/s  eta 1.5 min
+[train 1] 2300/3000  8.80 img/s  eta 1.3 min
+[train 1] 2400/3000  8.84 img/s  eta 1.1 min
+[train 1] 2500/3000  8.88 img/s  eta 0.9 min
+[train 1] 2600/3000  8.89 img/s  eta 0.8 min
+[train 1] 2700/3000  8.92 img/s  eta 0.6 min
+[train 1] 2800/3000  8.92 img/s  eta 0.4 min
+[train 1] 2900/3000  8.96 img/s  eta 0.2 min
+[train 1] 3000/3000  8.99 img/s  eta 0.0 min
+[train 1] semantic mean train loss over sites: 1.4228
+[train 1] control mean train loss over sites: 4.3367
+[train 1] lens mean train loss over sites: 1.0448
+[train 2] 100/3000  7.89 img/s  eta 6.1 min
+[train 2] 200/3000  8.91 img/s  eta 5.2 min
+[train 2] 300/3000  9.29 img/s  eta 4.8 min
+[train 2] 400/3000  9.47 img/s  eta 4.6 min
+[train 2] 500/3000  9.48 img/s  eta 4.4 min
+[train 2] 600/3000  9.55 img/s  eta 4.2 min
+[train 2] 700/3000  9.63 img/s  eta 4.0 min
+[train 2] 800/3000  9.69 img/s  eta 3.8 min
+[train 2] 900/3000  9.73 img/s  eta 3.6 min
+[train 2] 1000/3000  9.15 img/s  eta 3.6 min
+[train 2] 1100/3000  9.23 img/s  eta 3.4 min
+[train 2] 1200/3000  9.26 img/s  eta 3.2 min
+[train 2] 1300/3000  9.21 img/s  eta 3.1 min
+[train 2] 1400/3000  9.07 img/s  eta 2.9 min
+[train 2] 1500/3000  8.83 img/s  eta 2.8 min
+[train 2] 1600/3000  8.91 img/s  eta 2.6 min
+[train 2] 1700/3000  8.97 img/s  eta 2.4 min
+[train 2] 1800/3000  9.03 img/s  eta 2.2 min
+[train 2] 1900/3000  9.08 img/s  eta 2.0 min
+[train 2] 2000/3000  9.12 img/s  eta 1.8 min
+[train 2] 2100/3000  9.17 img/s  eta 1.6 min
+[train 2] 2200/3000  9.19 img/s  eta 1.5 min
+[train 2] 2300/3000  9.23 img/s  eta 1.3 min
+[train 2] 2400/3000  9.13 img/s  eta 1.1 min
+[train 2] 2500/3000  9.16 img/s  eta 0.9 min
+[train 2] 2600/3000  9.20 img/s  eta 0.7 min
+[train 2] 2700/3000  9.12 img/s  eta 0.5 min
+[train 2] 2800/3000  9.09 img/s  eta 0.4 min
+[train 2] 2900/3000  9.09 img/s  eta 0.2 min
+[train 2] 3000/3000  9.12 img/s  eta 0.0 min
+[train 2] semantic mean train loss over sites: 1.2561
+[train 2] control mean train loss over sites: 4.1369
+[train 2] lens mean train loss over sites: 0.8168
+[train 3] 100/3000  10.20 img/s  eta 4.7 min
+[train 3] 200/3000  10.21 img/s  eta 4.6 min
+[train 3] 300/3000  10.19 img/s  eta 4.4 min
+[train 3] 400/3000  10.18 img/s  eta 4.3 min
+[train 3] 500/3000  10.17 img/s  eta 4.1 min
+[train 3] 600/3000  10.15 img/s  eta 3.9 min
+[train 3] 700/3000  10.15 img/s  eta 3.8 min
+[train 3] 800/3000  10.15 img/s  eta 3.6 min
+[train 3] 900/3000  10.16 img/s  eta 3.4 min
+[train 3] 1000/3000  9.98 img/s  eta 3.3 min
+[train 3] 1100/3000  10.00 img/s  eta 3.2 min
+[train 3] 1200/3000  10.03 img/s  eta 3.0 min
+[train 3] 1300/3000  9.97 img/s  eta 2.8 min
+[train 3] 1400/3000  9.99 img/s  eta 2.7 min
+[train 3] 1500/3000  9.92 img/s  eta 2.5 min
+[train 3] 1600/3000  9.93 img/s  eta 2.4 min
+[train 3] 1700/3000  9.94 img/s  eta 2.2 min
+[train 3] 1800/3000  9.88 img/s  eta 2.0 min
+[train 3] 1900/3000  9.88 img/s  eta 1.9 min
+[train 3] 2000/3000  9.88 img/s  eta 1.7 min
+[train 3] 2100/3000  9.90 img/s  eta 1.5 min
+[train 3] 2200/3000  9.91 img/s  eta 1.3 min
+[train 3] 2300/3000  9.92 img/s  eta 1.2 min
+[train 3] 2400/3000  9.93 img/s  eta 1.0 min
+[train 3] 2500/3000  9.80 img/s  eta 0.9 min
+[train 3] 2600/3000  9.77 img/s  eta 0.7 min
+[train 3] 2700/3000  9.67 img/s  eta 0.5 min
+[train 3] 2800/3000  9.65 img/s  eta 0.3 min
+[train 3] 2900/3000  9.67 img/s  eta 0.2 min
+[train 3] 3000/3000  9.67 img/s  eta 0.0 min
+[train 3] semantic mean train loss over sites: 1.1562
+[train 3] control mean train loss over sites: 3.9798
+[train 3] lens mean train loss over sites: 0.7125
+[val_at 4] scored val in 2.9 min
+[train 4] 100/3000  10.05 img/s  eta 4.8 min
+[train 4] 200/3000  10.09 img/s  eta 4.6 min
+[train 4] 300/3000  10.13 img/s  eta 4.4 min
+[train 4] 400/3000  9.83 img/s  eta 4.4 min
+[train 4] 500/3000  9.89 img/s  eta 4.2 min
+[train 4] 600/3000  9.92 img/s  eta 4.0 min
+[train 4] 700/3000  9.93 img/s  eta 3.9 min
+[train 4] 800/3000  9.74 img/s  eta 3.8 min
+[train 4] 900/3000  9.48 img/s  eta 3.7 min
+[train 4] 1000/3000  8.82 img/s  eta 3.8 min
+[train 4] 1100/3000  8.18 img/s  eta 3.9 min
+[train 4] 1200/3000  7.72 img/s  eta 3.9 min
+[train 4] 1300/3000  7.80 img/s  eta 3.6 min
+[train 4] 1400/3000  7.61 img/s  eta 3.5 min
+[train 4] 1500/3000  7.67 img/s  eta 3.3 min
+[train 4] 1600/3000  7.43 img/s  eta 3.1 min
+[train 4] 1700/3000  7.33 img/s  eta 3.0 min
+[train 4] 1800/3000  7.41 img/s  eta 2.7 min
+[train 4] 1900/3000  7.39 img/s  eta 2.5 min
+[train 4] 2000/3000  7.48 img/s  eta 2.2 min
+[train 4] 2100/3000  7.57 img/s  eta 2.0 min
+[train 4] 2200/3000  7.66 img/s  eta 1.7 min
+[train 4] 2300/3000  7.71 img/s  eta 1.5 min
+[train 4] 2400/3000  7.79 img/s  eta 1.3 min
+[train 4] 2500/3000  7.86 img/s  eta 1.1 min
+[train 4] 2600/3000  7.88 img/s  eta 0.8 min
+[train 4] 2700/3000  7.95 img/s  eta 0.6 min
+[train 4] 2800/3000  7.99 img/s  eta 0.4 min
+[train 4] 2900/3000  8.03 img/s  eta 0.2 min
+[train 4] 3000/3000  7.99 img/s  eta 0.0 min
+[train 4] semantic mean train loss over sites: 1.0930
+[train 4] control mean train loss over sites: 3.8538
+[train 4] lens mean train loss over sites: 0.6505
+[train 5] 100/3000  6.83 img/s  eta 7.1 min
+[train 5] 200/3000  6.22 img/s  eta 7.5 min
+[train 5] 300/3000  6.30 img/s  eta 7.1 min
+[train 5] 400/3000  6.39 img/s  eta 6.8 min
+[train 5] 500/3000  6.11 img/s  eta 6.8 min
+[train 5] 600/3000  6.55 img/s  eta 6.1 min
+[train 5] 700/3000  6.84 img/s  eta 5.6 min
+[train 5] 800/3000  6.89 img/s  eta 5.3 min
+[train 5] 900/3000  7.13 img/s  eta 4.9 min
+[train 5] 1000/3000  7.31 img/s  eta 4.6 min
+[train 5] 1100/3000  7.49 img/s  eta 4.2 min
+[train 5] 1200/3000  7.44 img/s  eta 4.0 min
+[train 5] 1300/3000  7.51 img/s  eta 3.8 min
+[train 5] 1400/3000  7.52 img/s  eta 3.5 min
+[train 5] 1500/3000  7.59 img/s  eta 3.3 min
+[train 5] 1600/3000  7.34 img/s  eta 3.2 min
+[train 5] 1700/3000  7.43 img/s  eta 2.9 min
+[train 5] 1800/3000  7.53 img/s  eta 2.7 min
+[train 5] 1900/3000  7.64 img/s  eta 2.4 min
+[train 5] 2000/3000  7.73 img/s  eta 2.2 min
+[train 5] 2100/3000  7.81 img/s  eta 1.9 min
+[train 5] 2200/3000  7.89 img/s  eta 1.7 min
+[train 5] 2300/3000  7.89 img/s  eta 1.5 min
+[train 5] 2400/3000  7.96 img/s  eta 1.3 min
+[train 5] 2500/3000  7.95 img/s  eta 1.0 min
+[train 5] 2600/3000  7.97 img/s  eta 0.8 min
+[train 5] 2700/3000  7.99 img/s  eta 0.6 min
+[train 5] 2800/3000  8.04 img/s  eta 0.4 min
+[train 5] 2900/3000  8.10 img/s  eta 0.2 min
+[train 5] 3000/3000  8.13 img/s  eta 0.0 min
+[train 5] semantic mean train loss over sites: 1.0525
+[train 5] control mean train loss over sites: 3.7550
+[train 5] lens mean train loss over sites: 0.6046
+[train 6] 100/3000  9.81 img/s  eta 4.9 min
+[train 6] 200/3000  10.02 img/s  eta 4.7 min
+[train 6] 300/3000  9.91 img/s  eta 4.5 min
+[train 6] 400/3000  9.94 img/s  eta 4.4 min
+[train 6] 500/3000  9.89 img/s  eta 4.2 min
+[train 6] 600/3000  9.95 img/s  eta 4.0 min
+[train 6] 700/3000  9.91 img/s  eta 3.9 min
+[train 6] 800/3000  9.55 img/s  eta 3.8 min
+[train 6] 900/3000  9.61 img/s  eta 3.6 min
+[train 6] 1000/3000  9.43 img/s  eta 3.5 min
+[train 6] 1100/3000  9.49 img/s  eta 3.3 min
+[train 6] 1200/3000  9.52 img/s  eta 3.2 min
+[train 6] 1300/3000  9.58 img/s  eta 3.0 min
+[train 6] 1400/3000  9.62 img/s  eta 2.8 min
+[train 6] 1500/3000  9.62 img/s  eta 2.6 min
+[train 6] 1600/3000  9.54 img/s  eta 2.4 min
+[train 6] 1700/3000  9.58 img/s  eta 2.3 min
+[train 6] 1800/3000  9.61 img/s  eta 2.1 min
+[train 6] 1900/3000  9.56 img/s  eta 1.9 min
+[train 6] 2000/3000  9.59 img/s  eta 1.7 min
+[train 6] 2100/3000  9.54 img/s  eta 1.6 min
+[train 6] 2200/3000  9.54 img/s  eta 1.4 min
+[train 6] 2300/3000  9.31 img/s  eta 1.3 min
+[train 6] 2400/3000  9.31 img/s  eta 1.1 min
+[train 6] 2500/3000  9.13 img/s  eta 0.9 min
+[train 6] 2600/3000  9.11 img/s  eta 0.7 min
+[train 6] 2700/3000  9.08 img/s  eta 0.6 min
+[train 6] 2800/3000  9.09 img/s  eta 0.4 min
+[train 6] 2900/3000  9.07 img/s  eta 0.2 min
+[train 6] 3000/3000  8.80 img/s  eta 0.0 min
+[train 6] semantic mean train loss over sites: 1.0271
+[train 6] control mean train loss over sites: 3.6885
+[train 6] lens mean train loss over sites: 0.5764
+[train 7] 100/3000  5.11 img/s  eta 9.5 min
+[train 7] 200/3000  4.97 img/s  eta 9.4 min
+[train 7] 300/3000  4.90 img/s  eta 9.2 min
+[train 7] 400/3000  4.86 img/s  eta 8.9 min
+[train 7] 500/3000  4.83 img/s  eta 8.6 min
+[train 7] 600/3000  5.14 img/s  eta 7.8 min
+[train 7] 700/3000  5.24 img/s  eta 7.3 min
+[train 7] 800/3000  5.42 img/s  eta 6.8 min
+[train 7] 900/3000  5.57 img/s  eta 6.3 min
+[train 7] 1000/3000  5.65 img/s  eta 5.9 min
+[train 7] 1100/3000  5.85 img/s  eta 5.4 min
+[train 7] 1200/3000  6.04 img/s  eta 5.0 min
+[train 7] 1300/3000  6.12 img/s  eta 4.6 min
+[train 7] 1400/3000  6.17 img/s  eta 4.3 min
+[train 7] 1500/3000  6.22 img/s  eta 4.0 min
+[train 7] 1600/3000  6.36 img/s  eta 3.7 min
+[train 7] 1700/3000  6.46 img/s  eta 3.4 min
+[train 7] 1800/3000  6.58 img/s  eta 3.0 min
+[train 7] 1900/3000  6.70 img/s  eta 2.7 min
+[train 7] 2000/3000  6.69 img/s  eta 2.5 min
+[train 7] 2100/3000  6.77 img/s  eta 2.2 min
+[train 7] 2200/3000  6.86 img/s  eta 1.9 min
+[train 7] 2300/3000  6.95 img/s  eta 1.7 min
+[train 7] 2400/3000  6.92 img/s  eta 1.4 min
+[train 7] 2500/3000  6.89 img/s  eta 1.2 min
+[train 7] 2600/3000  6.95 img/s  eta 1.0 min
+[train 7] 2700/3000  7.02 img/s  eta 0.7 min
+[train 7] 2800/3000  7.07 img/s  eta 0.5 min
+[train 7] 2900/3000  7.05 img/s  eta 0.2 min
+[train 7] 3000/3000  7.04 img/s  eta 0.0 min
+[train 7] semantic mean train loss over sites: 1.0152
+[train 7] control mean train loss over sites: 3.6499
+[train 7] lens mean train loss over sites: 0.5633
+[val_at 8] scored val in 1.9 min
+[val none] 100/1000  8.19 img/s  eta 1.8 min
+[val none] 200/1000  8.45 img/s  eta 1.6 min
+[val none] 300/1000  7.24 img/s  eta 1.6 min
+[val none] 400/1000  7.66 img/s  eta 1.3 min
+[val none] 500/1000  7.94 img/s  eta 1.0 min
+[val none] 600/1000  8.12 img/s  eta 0.8 min
+[val none] 700/1000  8.27 img/s  eta 0.6 min
+[val none] 800/1000  8.39 img/s  eta 0.4 min
+[val none] 900/1000  8.49 img/s  eta 0.2 min
+[val none] 1000/1000  8.57 img/s  eta 0.0 min
+[test none] 100/1000  9.34 img/s  eta 1.6 min
+[test none] 200/1000  9.41 img/s  eta 1.4 min
+[test none] 300/1000  9.20 img/s  eta 1.3 min
+[test none] 400/1000  9.24 img/s  eta 1.1 min
+[test none] 500/1000  9.27 img/s  eta 0.9 min
+[test none] 600/1000  9.29 img/s  eta 0.7 min
+[test none] 700/1000  9.31 img/s  eta 0.5 min
+[test none] 800/1000  9.33 img/s  eta 0.4 min
+[test none] 900/1000  9.34 img/s  eta 0.2 min
+[test none] 1000/1000  8.73 img/s  eta 0.0 min
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/prismatic_clip_224px/baseline/p_ext/metrics.csv (42772 rows) in 3399.5 s

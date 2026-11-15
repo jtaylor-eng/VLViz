@@ -1,0 +1,37 @@
+sha 2862b7f45a88bc280308bd82f5f4c5c1d32955fc  model prismatic  args --epochs 8 --decay --val-at 4 --control --resume --readouts semantic,lens --lr-probe 1e-3 --lr-lens 1e-4 --tag p_lo --arg model_id=full-ft-one-stage+7b --sites vit.0,vit.6,vit.12,vit.17,vit.23,llm.0,llm.4,llm.8,llm.12,llm.16,llm.20,llm.24,llm.28,llm.32
+name, memory.total [MiB], driver_version
+NVIDIA A100-PCIE-40GB, 40960 MiB, 580.95.05
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1643: FutureWarning: `torch.jit.interface` is deprecated. Please use `torch.compile` instead.
+  warnings.warn(
+prismatic full-ft-one-stage+7b: vision clip-vit-l-336px (checkpoint), 336px letterbox, llm vicuna-v15-7b
+[train 0] semantic mean train loss over sites: 2.0721
+[train 0] control mean train loss over sites: 5.1365
+[train 0] lens mean train loss over sites: 0.8665
+[train 1] semantic mean train loss over sites: 1.4720
+[train 1] control mean train loss over sites: 4.7508
+[train 1] lens mean train loss over sites: 0.5528
+[train 2] semantic mean train loss over sites: 1.2685
+[train 2] control mean train loss over sites: 4.4573
+[train 2] lens mean train loss over sites: 0.4887
+[train 3] semantic mean train loss over sites: 1.1385
+[train 3] control mean train loss over sites: 4.2227
+[train 3] lens mean train loss over sites: 0.4526
+[val_at 4] scored val in 1.9 min
+[train 4] semantic mean train loss over sites: 1.0507
+[train 4] control mean train loss over sites: 3.9953
+[train 4] lens mean train loss over sites: 0.4315
+[train 5] semantic mean train loss over sites: 0.9880
+[train 5] control mean train loss over sites: 3.8069
+[train 5] lens mean train loss over sites: 0.4160
+[train 6] semantic mean train loss over sites: 0.9467
+[train 6] control mean train loss over sites: 3.6739
+[train 6] lens mean train loss over sites: 0.4074
+[train 7] semantic mean train loss over sites: 0.9250
+[train 7] control mean train loss over sites: 3.5945
+[train 7] lens mean train loss over sites: 0.4035
+[val_at 8] scored val in 1.9 min
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/prismatic_full_ft_one_stage/baseline/p_lo/metrics.csv (48084 rows) in 3987.1 s

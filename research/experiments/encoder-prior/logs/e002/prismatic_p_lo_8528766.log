@@ -1,0 +1,37 @@
+sha 2862b7f45a88bc280308bd82f5f4c5c1d32955fc  model prismatic  args --epochs 8 --decay --val-at 4 --control --resume --readouts semantic,lens --lr-probe 1e-3 --lr-lens 1e-4 --tag p_lo --arg model_id=dinov2-224px+7b --sites vit.0,vit.6,vit.12,vit.17,vit.23,llm.0,llm.4,llm.8,llm.12,llm.16,llm.20,llm.24,llm.28,llm.32
+name, memory.total [MiB], driver_version
+NVIDIA A100-PCIE-40GB, 40960 MiB, 580.95.05
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1643: FutureWarning: `torch.jit.interface` is deprecated. Please use `torch.compile` instead.
+  warnings.warn(
+prismatic dinov2-224px+7b: vision dinov2-vit-l (timm pretrained), 224px letterbox, llm vicuna-v15-7b
+[train 0] semantic mean train loss over sites: 1.7746
+[train 0] control mean train loss over sites: 5.1934
+[train 0] lens mean train loss over sites: 0.5914
+[train 1] semantic mean train loss over sites: 1.1751
+[train 1] control mean train loss over sites: 4.5660
+[train 1] lens mean train loss over sites: 0.3667
+[train 2] semantic mean train loss over sites: 0.9936
+[train 2] control mean train loss over sites: 4.1636
+[train 2] lens mean train loss over sites: 0.3185
+[train 3] semantic mean train loss over sites: 0.8839
+[train 3] control mean train loss over sites: 3.8541
+[train 3] lens mean train loss over sites: 0.2935
+[val_at 4] scored val in 1.3 min
+[train 4] semantic mean train loss over sites: 0.8151
+[train 4] control mean train loss over sites: 3.5787
+[train 4] lens mean train loss over sites: 0.2793
+[train 5] semantic mean train loss over sites: 0.7680
+[train 5] control mean train loss over sites: 3.3635
+[train 5] lens mean train loss over sites: 0.2701
+[train 6] semantic mean train loss over sites: 0.7377
+[train 6] control mean train loss over sites: 3.2166
+[train 6] lens mean train loss over sites: 0.2645
+[train 7] semantic mean train loss over sites: 0.7229
+[train 7] control mean train loss over sites: 3.1308
+[train 7] lens mean train loss over sites: 0.2622
+[val_at 8] scored val in 1.3 min
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/prismatic_dinov2_224px/baseline/p_lo/metrics.csv (42772 rows) in 3138.4 s

@@ -1,0 +1,55 @@
+sha f8427c431ccc57d9ca2d6e18a854828147ced4aa  args clip-224px+7b siglip-224px+7b dinov2-224px+7b in1k-224px+7b one-stage+7b full-ft-one-stage+7b
+prismatic clip-224px+7b: vision clip-vit-l (timm pretrained), 224px letterbox, llm vicuna-v15-7b
+prismatic_clip_224px image 248314 labels ['bottle', 'bowl', 'chair', 'keyboard', 'laptop', 'mouse', 'spoon']
+    -> The image features a wooden desk with a laptop computer placed on it. The laptop is open and appears to be in use. Next to the laptop, there is a bowl of food, possibly containing rice and vegetables. A sp
+prismatic_clip_224px image 10977 labels ['sink', 'toilet']
+    -> The image features a small, clean bathroom with a pink and white color scheme. The bathroom is equipped with a toilet, sink, and bathtub. The toilet is located towards the right side of
+prismatic_clip_224px image 395701 labels ['book', 'bottle', 'chair', 'couch', 'potted plant', 'tv']
+    -> The image features a cozy living room with a red chair and a television set placed on a table. The room is decorated with a bookshelf filled with numerous books, creating a warm and inviting atmosphere. A potted plant
+prismatic_clip_224px image 291791 labels ['backpack', 'handbag', 'motorcycle', 'person']
+    -> The image features a green motorcycle parked on a grassy field. The motorcycle is an old-fashioned model, possibly a vintage or military bike, and it is the main focus of the scene.
+prismatic siglip-224px+7b: vision siglip-vit-so400m (timm pretrained), 224px letterbox, llm vicuna-v15-7b
+prismatic_siglip_224px image 248314 labels ['bottle', 'bowl', 'chair', 'keyboard', 'laptop', 'mouse', 'spoon']
+    -> The image features a wooden desk with a laptop computer sitting on top of it. The laptop is open and appears to be in use. There are several bowls placed on the desk, containing various food items. A mouse is also
+prismatic_siglip_224px image 10977 labels ['sink', 'toilet']
+    -> The image depicts a small, old-fashioned bathroom with pink tiles on the walls and a white bathtub. The bathroom features a sink, a toilet, and a mirror. The sink
+prismatic_siglip_224px image 395701 labels ['book', 'bottle', 'chair', 'couch', 'potted plant', 'tv']
+    -> The image depicts a cozy living room with a red chair and a television placed in the corner. The room is painted in a warm orange color, creating a comfortable atmosphere. A bookshelf filled with numerous books is situated in
+prismatic_siglip_224px image 291791 labels ['backpack', 'handbag', 'motorcycle', 'person']
+    -> The image features a man standing next to a green motorcycle parked on a grassy field. The motorcycle is equipped with a sidecar, and it appears to be an old model. The man is holding a rope,
+prismatic dinov2-224px+7b: vision dinov2-vit-l (timm pretrained), 224px letterbox, llm vicuna-v15-7b
+prismatic_dinov2_224px image 248314 labels ['bottle', 'bowl', 'chair', 'keyboard', 'laptop', 'mouse', 'spoon']
+    -> The image features a wooden desk with a computer keyboard and a mouse placed on it. A bowl of food, containing rice and vegetables, is situated in the center of the desk. The desk also has a cell phone
+prismatic_dinov2_224px image 10977 labels ['sink', 'toilet']
+    -> The image features a small, clean bathroom with a white toilet positioned next to a bathtub. The bathroom is well-lit, with a window providing natural light. The sink is located on the left side of
+prismatic_dinov2_224px image 395701 labels ['book', 'bottle', 'chair', 'couch', 'potted plant', 'tv']
+    -> The image features a cozy living room with a television set placed on a stand in the corner. The room is furnished with a couch and a chair, providing ample seating for relaxation. A bookshelf filled with
+prismatic_dinov2_224px image 291791 labels ['backpack', 'handbag', 'motorcycle', 'person']
+    -> The image features a vintage motorcycle parked on a grassy field, surrounded by a crowd of people. The motorcycle is the main focus of the scene, with its unique design and old-fashioned appearance.
+prismatic in1k-224px+7b: vision in1k-vit-l (timm pretrained), 224px letterbox, llm vicuna-v15-7b
+prismatic_in1k_224px image 248314 labels ['bottle', 'bowl', 'chair', 'keyboard', 'laptop', 'mouse', 'spoon']
+    -> The image features a wooden desk with a laptop and a desktop computer set up side by side. The laptop is positioned on the left side of the desk, while the desktop computer is on the right side. Both computers have key
+prismatic_in1k_224px image 10977 labels ['sink', 'toilet']
+    -> The image features a small bathroom with a white bathtub and a sink. The bathtub is located in the middle of the room, and the sink is positioned to the right of the bathtub. The bathroom
+prismatic_in1k_224px image 395701 labels ['book', 'bottle', 'chair', 'couch', 'potted plant', 'tv']
+    -> The image features a cozy living room with a red couch placed in the center of the room. The couch is positioned in front of a television, which is located on the left side of the room. A bookshelf
+prismatic_in1k_224px image 291791 labels ['backpack', 'handbag', 'motorcycle', 'person']
+    -> The image features a green motorcycle parked on a grassy field. The motorcycle is the main focus of the scene, with its front wheel prominently visible. There are several people in the background, some of them standing close
+prismatic one-stage+7b: vision clip-vit-l-336px (timm pretrained), 336px letterbox, llm vicuna-v15-7b
+prismatic_one_stage image 248314 labels ['bottle', 'bowl', 'chair', 'keyboard', 'laptop', 'mouse', 'spoon']
+    -> The image features a desk with a laptop and a keyboard placed on top of it. There are also two bowls of food, one containing rice and the other with soup, placed on the desk. A spoon is resting
+prismatic_one_stage image 10977 labels ['sink', 'toilet']
+    -> The image features a small, clean bathroom with a pink tiled wall and a white bathtub. The bathroom is equipped with a toilet and a sink, both of which are positioned close to each other
+prismatic_one_stage image 395701 labels ['book', 'bottle', 'chair', 'couch', 'potted plant', 'tv']
+    -> The image depicts a cozy living room with a red chair and a couch placed in the center of the room. A television is situated on the left side of the room, and a bookshelf filled with numerous books is
+prismatic_one_stage image 291791 labels ['backpack', 'handbag', 'motorcycle', 'person']
+    -> The image features a green motorcycle parked on a grassy field. The motorcycle is the main focus of the scene, with its distinctive design and color. There are several people in the image, with one person standing close to
+prismatic full-ft-one-stage+7b: vision clip-vit-l-336px (checkpoint), 336px letterbox, llm vicuna-v15-7b
+prismatic_full_ft_one_stage image 248314 labels ['bottle', 'bowl', 'chair', 'keyboard', 'laptop', 'mouse', 'spoon']
+    -> The image features a wooden dining table with a laptop computer and various food items placed on it. There are two bowls, one containing rice and the other with soup, as well as a cup and a spoon. A cell phone
+prismatic_full_ft_one_stage image 10977 labels ['sink', 'toilet']
+    -> The image features a small, clean bathroom with a pink and white color scheme. The bathroom contains a toilet, a sink, and a bathtub. The toilet is located towards the right side of the
+prismatic_full_ft_one_stage image 395701 labels ['book', 'bottle', 'chair', 'couch', 'potted plant', 'tv']
+    -> The image features a cozy living room with an orange wall and a red chair positioned in the center of the room. The chair is placed in front of a bookshelf filled with numerous books, creating a comfortable reading area. A
+prismatic_full_ft_one_stage image 291791 labels ['backpack', 'handbag', 'motorcycle', 'person']
+    -> The image features a green motorcycle parked on a grassy field. The motorcycle is the main focus of the scene, with its vintage design and unique color. There are several people standing around the motorcycle, likely adm

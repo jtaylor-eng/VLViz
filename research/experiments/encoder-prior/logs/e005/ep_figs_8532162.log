@@ -1,0 +1,101 @@
+sha c13a27dee5ffba664c3ff9506e11b11c50b434cf  args siglip-224px+7b dinov2-224px+7b in1k-224px+7b one-stage+7b full-ft-one-stage+7b
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1643: FutureWarning: `torch.jit.interface` is deprecated. Please use `torch.compile` instead.
+  warnings.warn(
+prismatic siglip-224px+7b: vision siglip-vit-so400m (timm pretrained), 224px letterbox, llm vicuna-v15-7b
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_siglip_224px/recon_248314.png
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_siglip_224px/recon_10977.png
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1643: FutureWarning: `torch.jit.interface` is deprecated. Please use `torch.compile` instead.
+  warnings.warn(
+prismatic siglip-224px+7b: vision siglip-vit-so400m (timm pretrained), 224px letterbox, llm vicuna-v15-7b
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_siglip_224px/tokens_248314_llm.16.png
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_siglip_224px/tokens_248314_llm.32.png
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_siglip_224px/tokens_10977_llm.16.png
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_siglip_224px/tokens_10977_llm.32.png
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1643: FutureWarning: `torch.jit.interface` is deprecated. Please use `torch.compile` instead.
+  warnings.warn(
+prismatic dinov2-224px+7b: vision dinov2-vit-l (timm pretrained), 224px letterbox, llm vicuna-v15-7b
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_dinov2_224px/recon_248314.png
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_dinov2_224px/recon_10977.png
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1643: FutureWarning: `torch.jit.interface` is deprecated. Please use `torch.compile` instead.
+  warnings.warn(
+prismatic dinov2-224px+7b: vision dinov2-vit-l (timm pretrained), 224px letterbox, llm vicuna-v15-7b
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_dinov2_224px/tokens_248314_llm.16.png
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_dinov2_224px/tokens_248314_llm.32.png
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_dinov2_224px/tokens_10977_llm.16.png
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_dinov2_224px/tokens_10977_llm.32.png
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1643: FutureWarning: `torch.jit.interface` is deprecated. Please use `torch.compile` instead.
+  warnings.warn(
+prismatic in1k-224px+7b: vision in1k-vit-l (timm pretrained), 224px letterbox, llm vicuna-v15-7b
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_in1k_224px/recon_248314.png
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_in1k_224px/recon_10977.png
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1643: FutureWarning: `torch.jit.interface` is deprecated. Please use `torch.compile` instead.
+  warnings.warn(
+prismatic in1k-224px+7b: vision in1k-vit-l (timm pretrained), 224px letterbox, llm vicuna-v15-7b
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_in1k_224px/tokens_248314_llm.16.png
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_in1k_224px/tokens_248314_llm.32.png
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_in1k_224px/tokens_10977_llm.16.png
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_in1k_224px/tokens_10977_llm.32.png
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1643: FutureWarning: `torch.jit.interface` is deprecated. Please use `torch.compile` instead.
+  warnings.warn(
+prismatic one-stage+7b: vision clip-vit-l-336px (timm pretrained), 336px letterbox, llm vicuna-v15-7b
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_one_stage/recon_248314.png
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_one_stage/recon_10977.png
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1643: FutureWarning: `torch.jit.interface` is deprecated. Please use `torch.compile` instead.
+  warnings.warn(
+prismatic one-stage+7b: vision clip-vit-l-336px (timm pretrained), 336px letterbox, llm vicuna-v15-7b
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_one_stage/tokens_248314_llm.16.png
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_one_stage/tokens_248314_llm.32.png
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_one_stage/tokens_10977_llm.16.png
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_one_stage/tokens_10977_llm.32.png
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1643: FutureWarning: `torch.jit.interface` is deprecated. Please use `torch.compile` instead.
+  warnings.warn(
+prismatic full-ft-one-stage+7b: vision clip-vit-l-336px (checkpoint), 336px letterbox, llm vicuna-v15-7b
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_full_ft_one_stage/recon_248314.png
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_full_ft_one_stage/recon_10977.png
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1643: FutureWarning: `torch.jit.interface` is deprecated. Please use `torch.compile` instead.
+  warnings.warn(
+prismatic full-ft-one-stage+7b: vision clip-vit-l-336px (checkpoint), 336px letterbox, llm vicuna-v15-7b
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_full_ft_one_stage/tokens_248314_llm.16.png
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_full_ft_one_stage/tokens_248314_llm.32.png
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_full_ft_one_stage/tokens_10977_llm.16.png
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_full_ft_one_stage/tokens_10977_llm.32.png

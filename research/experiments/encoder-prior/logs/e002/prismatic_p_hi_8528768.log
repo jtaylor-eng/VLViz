@@ -1,0 +1,33 @@
+sha e8283500ab4f2fd86f4513e4985c494d0bb1ce17  model prismatic  args --epochs 8 --decay --val-at 4 --control --resume --readouts semantic,lens --lr-probe 1e-2 --lr-lens 1e-3 --tag p_hi --arg model_id=dinov2-224px+7b --sites vit.0,vit.6,vit.12,vit.17,vit.23,llm.0,llm.4,llm.8,llm.12,llm.16,llm.20,llm.24,llm.28,llm.32
+name, memory.total [MiB], driver_version
+NVIDIA A100-PCIE-40GB, 40960 MiB, 580.95.05
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1643: FutureWarning: `torch.jit.interface` is deprecated. Please use `torch.compile` instead.
+  warnings.warn(
+prismatic dinov2-224px+7b: vision dinov2-vit-l (timm pretrained), 224px letterbox, llm vicuna-v15-7b
+[train 0] semantic mean train loss over sites: 5.6035
+[train 0] control mean train loss over sites: 18.4922
+[train 0] lens mean train loss over sites: 1.4118
+[train 1] semantic mean train loss over sites: 3.5989
+[train 1] control mean train loss over sites: 15.8309
+[train 1] lens mean train loss over sites: 0.4275
+[train 2] semantic mean train loss over sites: 2.6529
+[train 2] control mean train loss over sites: 12.8250
+[train 2] lens mean train loss over sites: 0.3422
+[train 3] semantic mean train loss over sites: 1.9012
+[train 3] control mean train loss over sites: 9.9208
+[train 3] lens mean train loss over sites: 0.3116
+[val_at 4] scored val in 2.3 min
+[train 4] semantic mean train loss over sites: 1.3147
+[train 4] control mean train loss over sites: 6.8702
+[train 4] lens mean train loss over sites: 0.2873
+[train 5] semantic mean train loss over sites: 0.9584
+[train 5] control mean train loss over sites: 4.8426
+[train 5] lens mean train loss over sites: 0.2665
+[train 6] semantic mean train loss over sites: 0.7761
+[train 6] control mean train loss over sites: 3.7451
+[train 6] lens mean train loss over sites: 0.2541
+[2026-11-11T23:31:32.004] error: *** JOB 8528768 ON a0131 CANCELLED AT 2026-11-11T23:31:32 DUE TO TIME LIMIT ***
