@@ -28,3 +28,6 @@ def _rot180(img, boxes):
 
 # name -> fn(image, normalized xyxy boxes [M,4]) -> (image, boxes)
 VIEWS = {"none": _none, "hflip": _hflip, "rot180": _rot180}
+
+# name -> fn(masks [..., H, W]) -> masks under the same view (mask labels)
+MASK_VIEWS = {"none": lambda m: m, "hflip": lambda m: m.flip(-1), "rot180": lambda m: m.flip(-1, -2)}

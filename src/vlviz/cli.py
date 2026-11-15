@@ -30,6 +30,7 @@ def main() -> None:
     r.add_argument("--arg", action="append", default=[], metavar="K=V", help="factory kwarg (repeatable)")
     kinds = {
         "readouts": _csv(str), "sites": _csv(str), "views": _csv(str), "lambdas": _csv(float), "val_at": _csv(int),
+        "lens_mode": _csv(str),
         "limit": int, "train_limit": int, "patch": int, "lens_rank": int, "data_root": str,
     }  # fmt: skip
     for f in fields(Config):
@@ -38,6 +39,16 @@ def main() -> None:
             r.add_argument(flag, action="store_true")
         else:
             r.add_argument(flag, type=kinds.get(f.name, type(f.default)), default=f.default)
+
+    rs = sub.add_parser("rescore", help="score the test split again with the probes of finished runs (new metrics, no training)")
+    rs.add_argument("--adapter", required=True, help="path/to/adapter.py:factory")
+    rs.add_argument("--arg", action="append", default=[], metavar="K=V", help="factory kwarg (repeatable)")
+    rs.add_argument("--runs", required=True, type=_csv(str), help="run directories (probes.pt + manifest.json), comma separated; the model is loaded once")
+    rs.add_argument("--out", required=True, help="output root; each run is written to <out>/<model>/<condition>/<prefix><tag>")
+    rs.add_argument("--prefix", default="rs_", help="prepended to each run's tag")
+    rs.add_argument("--lens-mode", type=_csv(str), default=("tuned", "logit"))
+    rs.add_argument("--limit", type=int, help="cap the test images (smoke)")
+    rs.add_argument("--data-root")
 
     k = sub.add_parser("check", help="acceptance test for an adapter (no dataset needed)")
     k.add_argument("--adapter", required=True, help="path/to/adapter.py:factory")
@@ -87,6 +98,18 @@ def main() -> None:
 
         cfg = Config(**{f.name: getattr(a, f.name) for f in fields(Config)})
         run(_load_factory(a.adapter)(**dict(kv.split("=", 1) for kv in a.arg)), cfg)
+    elif a.cmd == "rescore":
+        import json
+        from dataclasses import replace
+
+        from vlviz.run import run
+
+        adapter = _load_factory(a.adapter)(**dict(kv.split("=", 1) for kv in a.arg))
+        known = {f.name for f in fields(Config)}
+        for d in a.runs:
+            old = json.loads((Path(d) / "manifest.json").read_text())["config"]
+            cfg = Config(**{k: tuple(v) if isinstance(v, list) else v for k, v in old.items() if k in known})
+            run(adapter, replace(cfg, out=a.out, tag=a.prefix + cfg.tag, eval_from=d, resume=False, limit=a.limit, train_limit=None, data_root=a.data_root, lens_mode=a.lens_mode))
     elif a.cmd == "check":
         from vlviz.check import check
 

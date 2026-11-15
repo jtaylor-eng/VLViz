@@ -43,6 +43,54 @@ def box_labels(cells: Tensor, boxes: Tensor, classes: Tensor) -> tuple[Tensor, T
     return labels, inst
 
 
+def cell_samples(masks: Tensor, cells: Tensor, q: int = 8) -> tuple[Tensor, Tensor]:
+    """Sample every mask at a q x q lattice inside every token's cell (nearest pixel).
+
+    masks [M,H,W] (0/1, the original image), cells [N,4] -> (samples [M, N, q*q] float,
+    inside [N, q*q] bool: whether the sample point lies in the image). Points outside the
+    image read 0, so padding counts as uncovered."""
+    n = cells.shape[0]
+    t = (torch.arange(q, device=cells.device, dtype=cells.dtype) + 0.5) / q
+    xs = cells[:, 0, None] + t * (cells[:, 2] - cells[:, 0])[:, None]  # [N,q]
+    ys = cells[:, 1, None] + t * (cells[:, 3] - cells[:, 1])[:, None]
+    grid = torch.stack([xs[:, None, :].expand(n, q, q), ys[:, :, None].expand(n, q, q)], -1)  # [N,q,q,2] in [0,1]
+    inside = ((grid >= 0) & (grid <= 1)).all(-1).reshape(n, q * q)
+    if masks.shape[0] == 0:
+        return torch.zeros(0, n, q * q, device=cells.device), inside
+    # One batch element with an [N*q, q] sampling lattice: no per-token copy of the masks.
+    y = F.grid_sample(masks[None].float(), (grid.float() * 2 - 1).reshape(1, n * q, q, 2), mode="nearest", align_corners=False)
+    return y[0].reshape(-1, n, q * q), inside
+
+
+def mask_labels(
+    cells: Tensor, masks: Tensor, classes: Tensor, background: int | None = None, crowd: Tensor | None = None,
+    q: int = 8, thresh: float = 0.5,
+) -> tuple[Tensor, Tensor]:  # fmt: skip
+    """Assign each token the instance whose mask covers at least `thresh` of its cell
+    (largest coverage wins; ties go to the first instance).
+
+    cells [N,4], masks [M,H,W], classes [M] -> (labels [N], inst [N]); both -1 where no
+    instance qualifies. With `background` set to a class index, a token whose cell is at
+    least `thresh` free of every mask (instances and `crowd` [H,W], which is otherwise
+    ignored) and inside the image gets that class (inst stays -1)."""
+    n = cells.shape[0]
+    none = torch.full((n,), -1, dtype=torch.long, device=cells.device)
+    samples, inside = cell_samples(masks, cells, q)  # [M,N,q*q]
+    labels, inst = none.clone(), none.clone()
+    if masks.shape[0]:
+        cov, best = samples.mean(-1).max(0)  # [N]
+        hit = cov >= thresh
+        inst = torch.where(hit, best, none)
+        labels = torch.where(hit, classes[best], none)
+    if background is not None:
+        union = samples.amax(0) if masks.shape[0] else torch.zeros(n, q * q, device=cells.device)
+        if crowd is not None:
+            union = torch.maximum(union, cell_samples(crowd[None], cells, q)[0][0])
+        free = (inside.float() - union).clamp(min=0).mean(-1)
+        labels = torch.where((labels < 0) & (free >= thresh), torch.full_like(labels, background), labels)
+    return labels, inst
+
+
 def pixel_targets(img: Tensor, cells: Tensor, p: int) -> tuple[Tensor, Tensor]:
     """Each token's cell, bilinearly sampled to p x p from the canonical image.
 
