@@ -1,18 +1,19 @@
 ---
 slug: readouts-v2
-title: "Do the VLViz readouts measure local perceptual information once label noise, context, low-frequency colour and lens self-reference are controlled?"
+title: Do the VLViz readouts measure local perceptual information once label noise,
+  context, low-frequency colour and lens self-reference are controlled?
 project: vlviz_prismatic_preemptive
 type: direction
 cluster: ascend
 status: active
-wake: now
+wake: on_jobs
 budget_gpu_hours: 20
-spent_gpu_hours: 0
+spent_gpu_hours: 0.14
 max_jobs_in_flight: 4
-jobs: []
-jobs_archived: []
-last_wake: null
-next_id: 1
+jobs: [8603176, 8603177, 8603178, 8603179]
+jobs_archived: [8603110, 8603117, 8603118, 8603119, 8603152, 8603153]
+last_wake: 2026-11-15T12:40:00
+next_id: 4
 model: claude-fable-5-2
 effort: high
 max_turns: 200
@@ -173,3 +174,4 @@ Work top to bottom. e003 and e005/e006 may run in parallel once e002 is merged o
 ## Log
 One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobids> | eNNN done <metric> | paused: <reason>`
 2026-11-15  created by the user's request (plan steps 1 to 3 of the v1 review); encoder-prior merged into this branch, not into main
+2026-11-15 12:40  e001 done (test-split baselines: 4/5 prelim numbers within 0.03, oracle macro-F1 0.557 vs 0.611; mask labels raise the oracle; within_major 0.68-0.74 vs chance 0.34-0.39) | e002 done (v1 identity 23046/23046 rows, checks OK x2, rescore exact; 0.14 GPU-h, jobs 8603110 8603117 8603118 8603119 8603152 8603153) | e003 submitted 8603176 8603177 8603178 8603179 (rescore 25 Prismatic v1 runs + LLaVA base, debug-nextgen) | OSC checkout cloned, envs built
