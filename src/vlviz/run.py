@@ -17,7 +17,7 @@ from vlviz.adapter import Adapter, stage_of
 from vlviz.core import geometry, tuned_lens
 from vlviz.core.controls import control_labels
 from vlviz.core.dense import Ridge
-from vlviz.core.semantic import LinearProbes, LstsqProbes, confusion, macro_f1
+from vlviz.core.semantic import LinearProbes, LogisticProbes, LstsqProbes, confusion, macro_f1
 from vlviz.core.semantic import key as site_key
 from vlviz.data.coco import Coco
 from vlviz.data.transforms import MASK_VIEWS, VIEWS, canonical
@@ -56,7 +56,8 @@ class Config:
     # ---- readouts v2 (every default reproduces v1) ----
     labels: str = "box"  # box: smallest box holding the cell centre; mask: instance mask covering >= 50% of the cell
     background: str = "exclude"  # mask labels only. exclude: tokens on no mask are unlabelled; class: they form an extra class
-    semantic_solver: str = "sgd"  # sgd: logistic probe; lstsq: closed-form least squares onto one-hot targets (one pass)
+    semantic_solver: str = "sgd"  # sgd: logistic probe; lstsq: closed-form least squares onto one-hot targets (one pass); logistic: L-BFGS logistic regression on the labelled train tokens of one pass
+    l2s: tuple[float, ...] = (1e-1, 1e-2, 1e-3, 1e-4)  # logistic solver: L2 grid, warm started in this order, chosen on val
     lens_mode: tuple[str, ...] = ("tuned",)  # tuned (readout "lens") | logit ("lens_logit") | text ("lens_text", needs text_lens)
     text_lens: str = ""  # translators written by `vlviz textlens`, for lens mode "text"
     eval_from: str = ""  # run directory: load its probes.pt and only score the test split (no training, no val)
@@ -112,15 +113,16 @@ def run(adapter: Adapter, cfg: Config) -> Path:
         raise ValueError(f"unknown sites: {sorted(unknown)}")
     taps = {s: adapter.tap(s) for s in sites}
     do_sem, do_dense = "semantic" in cfg.readouts, "dense" in cfg.readouts
-    lsq, evo = cfg.semantic_solver == "lstsq", bool(cfg.eval_from)
-    if cfg.labels not in ("box", "mask") or cfg.background not in ("exclude", "class") or cfg.semantic_solver not in ("sgd", "lstsq"):
-        raise ValueError("labels: box|mask, background: exclude|class, semantic_solver: sgd|lstsq")
+    # lsq: the semantic probe is fit after one pass and its regularizer chosen on val (lstsq and logistic)
+    lsq, lbfgs, evo = cfg.semantic_solver in ("lstsq", "logistic"), cfg.semantic_solver == "logistic", bool(cfg.eval_from)
+    if cfg.labels not in ("box", "mask") or cfg.background not in ("exclude", "class") or cfg.semantic_solver not in ("sgd", "lstsq", "logistic"):
+        raise ValueError("labels: box|mask, background: exclude|class, semantic_solver: sgd|lstsq|logistic")
     if unknown := set(cfg.lens_mode) - set(LENS_READOUT):
         raise ValueError(f"unknown lens modes: {sorted(unknown)}")
     if "text" in cfg.lens_mode and not cfg.text_lens:
         raise ValueError("lens mode 'text' needs --text-lens (a file written by `vlviz textlens`)")
     if lsq and (cfg.control or evo or cfg.resume):
-        raise ValueError("the lstsq solver is a single pass: no control probe, no eval_from, no resume")
+        raise ValueError("the lstsq and logistic solvers are a single pass: no control probe, no eval_from, no resume")
     if evo and cfg.resume:
         raise ValueError("eval_from does not train; drop resume")
     lens_sites = [s for s in adapter.lens_sites if s in sites] if "lens" in cfg.readouts else []
@@ -194,7 +196,9 @@ def run(adapter: Adapter, cfg: Config) -> Path:
         groups = []
         sem = ctrl = lens = verbal = None
         train_loss: dict[str, dict[str, list]] = {}  # readout -> site -> mean loss per epoch
-        if do_sem and lsq:
+        if do_sem and lbfgs:
+            sem = LogisticProbes({s: d for s, d in dims.items() if stage_of(s) in spatial}, n_classes, cfg.l2s, dev)
+        elif do_sem and lsq:
             # Inverse class frequency weights need the label counts before the pass: one
             # sweep over train that only encodes (no forward).
             t0 = time.time()
@@ -345,7 +349,9 @@ def run(adapter: Adapter, cfg: Config) -> Path:
                 for r in ridge.values():
                     r.solve()
                 if lsq and sem:
+                    t0 = time.time()
                     sem.solve()
+                    print(f"[semantic] {cfg.semantic_solver} fits at {len(sem.fits if not lbfgs else sem.dims)} sites in {time.time() - t0:.0f} s", flush=True)
             if opt and cfg.val_at and (ep + 1 in cfg.val_at or ep + 1 == cfg.epochs):
                 t0 = time.time()
                 for (readout, s), score in val_scores().items():
@@ -389,7 +395,7 @@ def run(adapter: Adapter, cfg: Config) -> Path:
                             logits = probe.logits(s, h[m])
                             pred = logits.argmax(-1)
                             meter.add((*k, name, "acc"), idx, pred == yy)
-                            if not lsq:  # least-squares scores are not log-probabilities
+                            if not lsq or lbfgs:  # least-squares scores are not log-probabilities
                                 meter.add((*k, name, "ce"), idx, F.cross_entropy(logits, yy, reduction="none"))
                             conf[(*k, name)] = conf.get((*k, name), 0) + confusion(pred, yy, n_classes)
                             if name != "semantic":
@@ -518,8 +524,12 @@ def run(adapter: Adapter, cfg: Config) -> Path:
         for site in sem.best:
             fit, lam = sem.chosen(site)
             emit("val", "none", site, "semantic", "macro_f1", sem.val_f1[site])
-            emit("val", "none", site, "semantic", "lambda", lam)
-            emit("val", "none", site, "semantic", "balanced", fit == "balanced")
+            emit("val", "none", site, "semantic", "l2" if lbfgs else "lambda", lam)
+            if lbfgs and sem.fit[site]:
+                emit("train", "none", site, "semantic", "grad_max", sem.fit[site][sem.best[site]]["grad_max"])
+                emit("train", "none", site, "semantic", "lbfgs_iters", sem.fit[site][sem.best[site]]["iters"])
+            else:
+                emit("val", "none", site, "semantic", "balanced", fit == "balanced")
     for (split, view, site, readout, metric), (hits, n) in scal.items():
         emit(split, view, site, readout, metric, hits / n)
     for site, r in ridge.items() if not evo else ():

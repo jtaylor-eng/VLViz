@@ -30,7 +30,7 @@ def main() -> None:
     r.add_argument("--arg", action="append", default=[], metavar="K=V", help="factory kwarg (repeatable)")
     kinds = {
         "readouts": _csv(str), "sites": _csv(str), "views": _csv(str), "lambdas": _csv(float), "val_at": _csv(int),
-        "lens_mode": _csv(str),
+        "lens_mode": _csv(str), "l2s": _csv(float),
         "limit": int, "train_limit": int, "patch": int, "lens_rank": int, "data_root": str,
     }  # fmt: skip
     for f in fields(Config):

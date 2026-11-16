@@ -3,7 +3,7 @@
 import torch
 
 from vlviz.core import geometry
-from vlviz.core.semantic import LstsqProbes, confusion, macro_f1
+from vlviz.core.semantic import LogisticProbes, LstsqProbes, confusion, macro_f1
 from vlviz.data.coco import rasterize
 
 
@@ -78,6 +78,44 @@ def test_lstsq_probe():
     f1 = macro_f1(confusion(probe.logits("s.0", xt[mt]).argmax(-1), yt[mt], c))
     assert f1 > 0.95, f1
     assert set(probe.state_dict()["s.0"]) == {"W", "fit", "lambda"}
+
+
+def test_logistic_probe():
+    g = torch.Generator().manual_seed(0)
+    d, c = 16, 4
+    centres = torch.randn(c, d, generator=g) * 3
+    prior = torch.tensor([0.7, 0.2, 0.07, 0.03])
+
+    def batch(n):
+        y = torch.multinomial(prior, n, replacement=True, generator=g)
+        y[: n // 10] = -1  # unlabelled tokens are ignored
+        return centres[y.clamp(min=0)] + torch.randn(n, d, generator=g), y
+
+    l2s = (1e-1, 1e-3)
+    probe = LogisticProbes({"s.0": d, "s.1": d}, c, l2s, "cpu")
+    xs, ys = batch(4000)
+    for i in range(0, 4000, 500):  # streamed; site s.1 never sees a labelled token
+        probe.update("s.0", xs[i : i + 500], ys[i : i + 500])
+        probe.update("s.1", xs[i : i + 500], torch.full_like(ys[i : i + 500], -1))
+    probe.solve()
+    # each fit is a stationary point of mean CE + l2 / 2 |W|^2 on the LayerNorm inputs
+    m = ys >= 0
+    x = LstsqProbes._x(xs[m]).double()
+    for l2, W in zip(l2s, probe.W["s.0"].double()):
+        W = W.clone().requires_grad_(True)
+        loss = torch.nn.functional.cross_entropy(x @ W[:-1] + W[-1], ys[m]) + 0.5 * l2 * (W[:-1] ** 2).sum()
+        (grad,) = torch.autograd.grad(loss, W)
+        assert grad.abs().max() < 1e-3, (l2, float(grad.abs().max()))
+    assert probe.W["s.0"][0].norm() < probe.W["s.0"][1].norm()  # more L2, smaller weights
+    xv, yv = batch(2000)
+    probe.val_update("s.0", xv, yv)
+    probe.select()
+    xt, yt = batch(2000)
+    mt = yt >= 0
+    f1 = macro_f1(confusion(probe.logits("s.0", xt[mt]).argmax(-1), yt[mt], c))
+    assert f1 > 0.95, f1
+    assert probe.chosen("s.0")[1] in l2s and probe.best["s.1"] == 0 and probe.fit["s.1"] == []
+    assert set(probe.state_dict()["s.0"]) == {"W", "l2", "fit"}
 
 
 if __name__ == "__main__":
