@@ -5,14 +5,12 @@ title: Do the VLViz readouts measure local perceptual information once label noi
 project: vlviz_prismatic_preemptive
 type: direction
 cluster: ascend
-status: active
+status: done
 wake: on_jobs
 budget_gpu_hours: 20
-spent_gpu_hours: 13.6
+spent_gpu_hours: 14.56
 max_jobs_in_flight: 4
-jobs:
-- 8614626
-- 8614627
+jobs: []
 jobs_archived:
 - 8603110
 - 8603117
@@ -45,13 +43,15 @@ jobs_archived:
 - 8613934
 - 8614604
 - 8614612
-last_wake: '2026-11-16T07:02:49-05:00'
-next_id: 9
+- 8614626
+- 8614627
+last_wake: '2026-11-16T07:49:50-05:00'
+next_id: 10
 model: claude-fable-5-2
 effort: high
 max_turns: 200
 timeout_minutes: 90
-wakes: 9
+wakes: 10
 ---
 # Do the VLViz readouts measure local perceptual information once label noise, context, low-frequency colour and lens self-reference are controlled?
 
@@ -185,11 +185,13 @@ Work top to bottom. e003 and e005/e006 may run in parallel once e002 is merged o
 8. **e008 (added by the agent, 2026-11-16), solver control.** LLaVA and full-ft-one-stage at
    split seed 0, semantic readout only, 5 LLM sites, the e007 L2 grid plus 1e-5 and an L-BFGS
    cap of 2000 instead of 600: bounds the effect of the grid floor and the cap that e007
-   reported (the 1e-4 fit stops at the cap at 37 of 42 fits read). Record: `e008.md`.
+   reported (the 1e-4 fit stops at the cap at 37 of 42 fits read). Record: `e008.md`. Done:
+   numbers unchanged (max 0.002 macro-F1), the e007 settings stand.
 9. **e009 (was e008 in the brief), report and figures.** REPORT.md: v1 vs v2 tables per readout; depth curves with the
    oracle lines and seed bands (PNG); dense split plots; e005 table; every prediction scored; a
    verdict per readout (fixed / unchanged / v1 was right); a proposed v2 frozen-protocol text
-   for `AGENTS.md`, written in REPORT.md only (the user decides whether to adopt it).
+   for `AGENTS.md`, written in REPORT.md only (the user decides whether to adopt it). Done:
+   `research/experiments/readouts-v2/REPORT.md`, record `e009.md`.
 
 ## Constraints
 - Files the agent may change: `src/vlviz/**` (additive, every new behaviour behind a flag whose
@@ -220,3 +222,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-11-16 03:45  e006 partial: 8613135 done (dinov2-224px, 0.34 GPU-h: no object word under the tuned, logit or text lens at any depth, all at the shuffled-class control level), 8613136 still running (in1k, llava15) | e007 smoke 8613330 done (3:49, train 9.5 img/s, 14 L-BFGS fits 62 s at 300 images, val and test 6.2-6.7 img/s, peak 16.0 GB GPU, 0.06 GPU-h) | e007 seed 0 submitted 8613374 8613375 8613376 (`slurm/protocol_v2.sh v2_e007 0`: mask labels, L-BFGS logistic probe, ridge with the mean / detail split, logit and text lenses, 14 sites, seven models in three nextgen jobs, the third after 8613136; est. 3.6 GPU-h; seeds 1 and 2, est. 7.2 GPU-h, follow once seed 0 is scored)
 2026-11-16 05:31  e006 done (seven models: text lens above the logit lens at `llm.16` on 5 of 6 Prismatic models, +0.010 to +0.063, and on LLaVA; 0.004-0.023 at llm.0; below the logit lens from llm.20, ending at the final layer's rate; dinov2 zero under every lens; predictions 5 of 6 hit; 2.68 GPU-h, jobs 8613116 8613133 8613134 8613135 8613136; figure figures/e006_text_lens.png) | e007 seed 0 done, record stays open (8613374 8613375 8613376, 3.28 GPU-h: within-image margin over the majority oracle +0.114 to +0.170 at Prismatic LLM sites against +0.066 to +0.127 in v1, LLaVA +0.083 to +0.134; detail R2 at most 0.086 at LLM sites; logit lens peak 0.23-0.30 at llm.24; solver equals e005 at 14 of 15 pairs, ridge equals e003 within 8e-5; L2 at the grid floor at 5 of 9 LLM sites on LLaVA; figure figures/e007_v2_protocol.png) | e007 seeds 1 and 2 submitted 8613931 8613932 8613933 8613934 (same command, nextgen, 2 h limit each, est. 6.6 GPU-h, at most 8.0)
 2026-11-16 07:02  e007 done (21 runs, seven models x split seeds 0, 1, 2: within-image margin over the majority oracle +0.108 to +0.158 at Prismatic LLM sites and +0.077 to +0.125 on LLaVA, seed means; detail R2 at most 0.088; logit lens peak 0.22-0.28 at llm.24, in1k llm.28; across-seed std of macro-F1 median 0.010, max 0.018, above 0.015 at 4 of 63 pairs, and max 0.014 once each seed's mean over models is removed; r2_mean at llm.0 SigLIP 0.924, CLIP 0.343; predictions 3 of 8 hit; 8.30 GPU-h, seeds 1 and 2 4.96, jobs 8613931 8613932 8613933 8613934; figure figures/e007_v2_protocol.png with seed bands) | e008 added: solver control, since the 1e-4 fit stops at the 600-iteration cap at 37 of 42 seed-0 fits read and is the chosen one at 11 of 27 LLaVA LLM fits (`--lbfgs-iters`, per-L2 val macro-F1 in probes.pt; tier 1: tests 4 of 4, e007 flag set and v1 default byte-identical) | e008 smoke 8614612 done on nextgen (4:10, 0.07 GPU-h, train 11.4 img/s, 10.9 ms per L-BFGS iteration at 300 images; the debug-nextgen submission 8614604 was cancelled while pending behind another direction's two jobs) | e008 submitted 8614626 8614627 (LLaVA and full-ft-one-stage, seed 0, semantic only, 5 LLM sites, L2 grid plus 1e-5, cap 2000; nextgen, 1:15 limit each, est. 1.2 GPU-h, at most 2.5) | the report is now e009
+2026-11-16 07:49  e008 done (8614626 8614627, 34:13 and 23:17, 0.96 GPU-h, 1.03 with the smoke: with the L-BFGS cap at 2000 and 1e-5 added to the L2 grid, test macro-F1 moves by at most 0.002 and the within-image margin by at most 0.0004 at the 10 (model, LLM site) pairs of LLaVA and full-ft-one-stage; chosen L2 unchanged at 10 of 10; val macro-F1 at 1e-5 is 0.012 to 0.023 below 1e-4 everywhere; the 1e-4 fit stops on its tolerance after 748 to 1197 iterations with a train loss at most 0.0015 below the 600-cap value; predictions 6 of 7 hit; decision rule not fired, the e007 grid and cap stand) | e009 done (no compute: REPORT.md with a verdict per readout, v1 against v2 per model and site, the dense split, three lenses, seed spread, 44 predictions scored with 29 hit, proposed v2 protocol text, five user decisions; figure figures/e009_semantic_v1_v2.png; e005's prediction count corrected from 6 to 7 of 9, a miscount in its heading) | status done: backlog empty, the brief's settled condition met, 14.56 of 20 GPU-h, nothing in flight | USER DECISIONS (REPORT.md): adopt the v2 protocol text in AGENTS.md or not; retrain the text lenses on captions_train2017 or keep them; the --resume ridge y_mean fault; merging this branch (it carries encoder-prior) into main; what to keep of the 18 GB of v2 runs on scratch (the seven text lenses are needed by any further v2 run)
