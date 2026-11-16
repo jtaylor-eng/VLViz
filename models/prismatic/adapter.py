@@ -108,8 +108,21 @@ class Prismatic:
         emb = self.llm.get_input_embeddings()(self.input_ids)
         return self.llm(inputs_embeds=torch.cat([emb[:, :1], patches, emb[:, 1:]], 1), use_cache=False)
 
+    def encode_text(self, texts):
+        """Text only, for `vlviz textlens`: [BOS] + text per row, right padded (causal attention,
+        so padding cannot reach the text). The "llm" stage is every text position after BOS."""
+        tok = self.tokenizer(list(texts), return_tensors="pt", padding=True).to(self.device)
+        if (tok.input_ids[:, 0] != self.tokenizer.bos_token_id).any():
+            raise ValueError("expected BOS first in every row")
+        keep = tok.attention_mask.bool()
+        keep[:, 0] = False
+        return Encoded({"input_ids": tok.input_ids, "attention_mask": tok.attention_mask}, {"llm": Stage(keep.flatten().nonzero().squeeze(1), None)})
+
     def forward(self, enc):
-        self._run(enc)
+        if "input_ids" in enc.inputs:  # text only (encode_text): the LLM alone
+            self.llm(**enc.inputs, use_cache=False)
+        else:
+            self._run(enc)
 
     def tap(self, site):
         stage, i = site.split(".")

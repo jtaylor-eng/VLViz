@@ -1,4 +1,4 @@
-"""vlviz run | rescore | cache | check | select | recon | tokenmap | curves | heatmap. Run inside the model's env:
+"""vlviz run | rescore | cache | textlens | check | select | recon | tokenmap | curves | heatmap. Run inside the model's env:
 uv run --project models/llava15 vlviz run --adapter models/llava15/adapter.py:make"""
 
 import argparse
@@ -47,6 +47,7 @@ def main() -> None:
     rs.add_argument("--out", required=True, help="output root; each run is written to <out>/<model>/<condition>/<prefix><tag>")
     rs.add_argument("--prefix", default="rs_", help="prepended to each run's tag")
     rs.add_argument("--lens-mode", type=_csv(str), default=("tuned", "logit"))
+    rs.add_argument("--text-lens", default="", help="translators written by `vlviz textlens`, for lens mode text")
     rs.add_argument("--limit", type=int, help="cap the test images (smoke)")
     rs.add_argument("--data-root")
 
@@ -59,6 +60,19 @@ def main() -> None:
     ca.add_argument("--limit", type=int, help="cap images per split (smoke)")
     ca.add_argument("--res", type=int, default=224)
     ca.add_argument("--data-root")
+
+    tl = sub.add_parser("textlens", help="train tuned-lens translators on text (captions of the train-split images), for --lens-mode text")
+    tl.add_argument("--adapter", required=True, help="path/to/adapter.py:factory")
+    tl.add_argument("--arg", action="append", default=[], metavar="K=V", help="factory kwarg (repeatable)")
+    tl.add_argument("--out", required=True, help="output file (state dict); a .json with the val KL goes next to it")
+    tl.add_argument("--sites", type=_csv(str), help="lens sites to train a translator for; default: all but the final one")
+    tl.add_argument("--lrs", type=_csv(float), default=(1e-4, 3e-4, 1e-3), help="one translator set per rate, best per site on val captions")
+    tl.add_argument("--epochs", type=int, default=8)
+    tl.add_argument("--batch", type=int, default=32, help="captions per step")
+    tl.add_argument("--split-seed", type=int, default=0)
+    tl.add_argument("--limit", type=int, help="cap images per split (smoke)")
+    tl.add_argument("--data-root")
+    tl.add_argument("--captions", help="captions json; default <data root>/annotations/captions_val2017.json")
 
     k = sub.add_parser("check", help="acceptance test for an adapter (no dataset needed)")
     k.add_argument("--adapter", required=True, help="path/to/adapter.py:factory")
@@ -119,11 +133,15 @@ def main() -> None:
         for d in a.runs:
             old = json.loads((Path(d) / "manifest.json").read_text())["config"]
             cfg = Config(**{k: tuple(v) if isinstance(v, list) else v for k, v in old.items() if k in known})
-            run(adapter, replace(cfg, out=a.out, tag=a.prefix + cfg.tag, eval_from=d, resume=False, limit=a.limit, train_limit=None, data_root=a.data_root, lens_mode=a.lens_mode))
+            run(adapter, replace(cfg, out=a.out, tag=a.prefix + cfg.tag, eval_from=d, resume=False, limit=a.limit, train_limit=None, data_root=a.data_root, lens_mode=a.lens_mode, text_lens=a.text_lens))
     elif a.cmd == "cache":
         from vlviz.cache import cache
 
         cache(_load_factory(a.adapter)(**dict(kv.split("=", 1) for kv in a.arg)), a.out, a.sites, a.split_seed, a.limit, a.res, a.data_root)
+    elif a.cmd == "textlens":
+        from vlviz.textlens import textlens
+
+        textlens(_load_factory(a.adapter)(**dict(kv.split("=", 1) for kv in a.arg)), a.out, a.sites, a.lrs, a.epochs, a.batch, a.split_seed, a.limit, a.data_root, a.captions)
     elif a.cmd == "check":
         from vlviz.check import check
 

@@ -37,12 +37,26 @@ class Fake:
         n = len(boxes)
         return Encoded({"x": x[None].to(self.device)}, {"vit": Stage(torch.arange(n), boxes), "llm": Stage(1 + torch.arange(n), boxes)})
 
+    def encode_text(self, texts):
+        """Text only (`vlviz textlens`): one row per text, a BOS-like slot then one token per word
+        (embedded with the head's rows), zero padded. The "llm" stage is the word positions."""
+        ids = [[WORDS.index(w) if w in WORDS else len(w) % len(WORDS) for w in t.lower().split()][:12] or [0] for t in texts]
+        h = torch.zeros(len(ids), 1 + max(map(len, ids)), self.head.in_features)
+        keep = torch.zeros(h.shape[:2], dtype=torch.bool)
+        for b, row in enumerate(ids):
+            h[b, 1 : 1 + len(row)] = self.head.weight[row].detach().cpu()
+            keep[b, 1 : 1 + len(row)] = True
+        return Encoded({"h": h.to(self.device)}, {"llm": Stage(keep.flatten().nonzero().squeeze(1), None)})
+
     def _run(self, enc):
-        h = self.embed(enc.inputs["x"])
-        for layer in self.vit:
-            h = h + layer(h)
-        h = self.proj(h)
-        h = torch.cat([torch.zeros_like(h[:, :1]), h], 1)  # a BOS-like slot before the image tokens
+        if "h" in enc.inputs:  # text only
+            h = enc.inputs["h"]
+        else:
+            h = self.embed(enc.inputs["x"])
+            for layer in self.vit:
+                h = h + layer(h)
+            h = self.proj(h)
+            h = torch.cat([torch.zeros_like(h[:, :1]), h], 1)  # a BOS-like slot before the image tokens
         for layer in self.llm:
             h = h + layer(h)
         return self.head(h)
