@@ -1,4 +1,4 @@
-"""vlviz run | check | select | recon | tokenmap | curves | heatmap. Run inside the model's env:
+"""vlviz run | rescore | cache | check | select | recon | tokenmap | curves | heatmap. Run inside the model's env:
 uv run --project models/llava15 vlviz run --adapter models/llava15/adapter.py:make"""
 
 import argparse
@@ -49,6 +49,16 @@ def main() -> None:
     rs.add_argument("--lens-mode", type=_csv(str), default=("tuned", "logit"))
     rs.add_argument("--limit", type=int, help="cap the test images (smoke)")
     rs.add_argument("--data-root")
+
+    ca = sub.add_parser("cache", help="store a few sites' activations at every image token (train/val/test) for offline probes")
+    ca.add_argument("--adapter", required=True, help="path/to/adapter.py:factory")
+    ca.add_argument("--arg", action="append", default=[], metavar="K=V", help="factory kwarg (repeatable)")
+    ca.add_argument("--sites", required=True, type=_csv(str))
+    ca.add_argument("--out", required=True, help="output root; files go to <out>/<model name>/")
+    ca.add_argument("--split-seed", type=int, default=0)
+    ca.add_argument("--limit", type=int, help="cap images per split (smoke)")
+    ca.add_argument("--res", type=int, default=224)
+    ca.add_argument("--data-root")
 
     k = sub.add_parser("check", help="acceptance test for an adapter (no dataset needed)")
     k.add_argument("--adapter", required=True, help="path/to/adapter.py:factory")
@@ -110,6 +120,10 @@ def main() -> None:
             old = json.loads((Path(d) / "manifest.json").read_text())["config"]
             cfg = Config(**{k: tuple(v) if isinstance(v, list) else v for k, v in old.items() if k in known})
             run(adapter, replace(cfg, out=a.out, tag=a.prefix + cfg.tag, eval_from=d, resume=False, limit=a.limit, train_limit=None, data_root=a.data_root, lens_mode=a.lens_mode))
+    elif a.cmd == "cache":
+        from vlviz.cache import cache
+
+        cache(_load_factory(a.adapter)(**dict(kv.split("=", 1) for kv in a.arg)), a.out, a.sites, a.split_seed, a.limit, a.res, a.data_root)
     elif a.cmd == "check":
         from vlviz.check import check
 
