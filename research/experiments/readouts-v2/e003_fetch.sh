@@ -4,7 +4,8 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 R=/fs/scratch/PAS2836/jacktaylor/vlviz_runs
-agg() { ssh ascend-agent "awk -F, 'NR==1 || \$11==-1' $1"; }
+# the token_idx column is found from the header (the LLaVA base run predates the tag column)
+agg() { ssh ascend-agent "awk -F, 'NR==1 {for (i=1;i<=NF;i++) if (\$i==\"token_idx\") c=i; print; next} \$c==-1' $1"; }
 for run in $(ssh ascend-agent "cd $R && ls -d prismatic_*/baseline/v2_rs_p_* llava15_7b/baseline/v2_rs_ 2>/dev/null"); do
   model=${run%%/*}; tag=${run##*/}
   ssh ascend-agent "test -f $R/$run/metrics.csv" || { echo "skip $run (no metrics.csv)"; continue; }

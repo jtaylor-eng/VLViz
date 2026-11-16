@@ -47,7 +47,7 @@ for model in MODELS + ["llava15_7b"]:
                     match = [t for t in tags if v1[t].get((site, readout, metric)) == v]
                     assert match, (model, site, g)
                     chosen[(site, g)] = match[0]
-        sites = list(dict.fromkeys(k[0] for k in sel))
+        sites = sorted({k[0] for k in sel}, key=lambda s: (s.split(".")[0] != "vit", int(s.split(".")[1])))
     # 1. do the rescored rows reproduce v1? (dense r2 changes definition: own-mean SST)
     worst = {}
     for t, rs in new.items():

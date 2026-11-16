@@ -8,16 +8,27 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 20
-spent_gpu_hours: 0.14
+spent_gpu_hours: 1.43
 max_jobs_in_flight: 4
-jobs: [8603176, 8603177, 8603178, 8603179]
-jobs_archived: [8603110, 8603117, 8603118, 8603119, 8603152, 8603153]
-last_wake: 2026-11-15T12:42:00
+jobs: []
+jobs_archived:
+- 8603110
+- 8603117
+- 8603118
+- 8603119
+- 8603152
+- 8603153
+- 8603176
+- 8603177
+- 8603178
+- 8603179
+last_wake: '2026-11-15T12:20:02-05:00'
 next_id: 4
 model: claude-fable-5-2
 effort: high
 max_turns: 200
 timeout_minutes: 90
+wakes: 1
 ---
 # Do the VLViz readouts measure local perceptual information once label noise, context, low-frequency colour and lens self-reference are controlled?
 
