@@ -10,7 +10,9 @@ wake: on_jobs
 budget_gpu_hours: 20
 spent_gpu_hours: 1.43
 max_jobs_in_flight: 4
-jobs: []
+jobs:
+- 8612363
+- 8612364
 jobs_archived:
 - 8603110
 - 8603117
@@ -22,8 +24,8 @@ jobs_archived:
 - 8603177
 - 8603178
 - 8603179
-last_wake: '2026-11-15T12:20:02-05:00'
-next_id: 4
+last_wake: '2026-11-16T00:39:39-05:00'
+next_id: 5
 model: claude-fable-5-2
 effort: high
 max_turns: 200
@@ -186,3 +188,4 @@ Work top to bottom. e003 and e005/e006 may run in parallel once e002 is merged o
 One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobids> | eNNN done <metric> | paused: <reason>`
 2026-11-15  created by the user's request (plan steps 1 to 3 of the v1 review); encoder-prior merged into this branch, not into main
 2026-11-15 12:40  e001 done (test-split baselines: 4/5 prelim numbers within 0.03, oracle macro-F1 0.557 vs 0.611; mask labels raise the oracle; within_major 0.68-0.74 vs chance 0.34-0.39) | e002 done (v1 identity 23046/23046 rows, checks OK x2, rescore exact; 0.14 GPU-h, jobs 8603110 8603117 8603118 8603119 8603152 8603153) | e003 submitted 8603176 8603177 8603178 8603179 (rescore 25 Prismatic v1 runs + LLaVA base, debug-nextgen) | OSC checkout cloned, envs built
+2026-11-16 00:39  e003 done (26 v1 runs rescored, v1 rows reproduced with max abs delta 0; logit lens top-5 0.00 at llm.0, peak 0.20-0.27 at llm.24 vs tuned 0.09-0.13 flat; r2_detail max 0.086 at LLM sites, SigLIP llm.0 r2_mean 0.926; within_acc - within_major 0.096-0.124 at llm.32; predictions a miss, b c d e hit; 1.29 GPU-h, jobs 8603176 8603177 8603178 8603179; figure figures/e003_rescore.png) | e004 submitted 8612363 8612364 (lstsq vs v1 logistic probe, clip-224px and dinov2-224px, debug-nextgen, est. 0.42 GPU-h)
