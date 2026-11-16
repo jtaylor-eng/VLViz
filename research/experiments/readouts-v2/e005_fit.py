@@ -25,7 +25,7 @@ from vlviz.core.semantic import LstsqProbes, confusion, macro_f1
 
 RIDGE_LAMBDAS = (1e-4, 1e-3, 1e-2, 1e-1, 1.0)  # the v1 grid
 LSQ_LAMBDAS = (1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1.0, 10.0)  # the e004 grid
-L2S = (1e-3, 1e-4, 1e-5, 1e-6)  # logistic: loss = mean CE + l2 / 2 * |W|^2, warm started in this order
+L2S = (1e-2, 1e-3, 1e-4, 1e-5)  # logistic: loss = mean CE + l2 / 2 * |W|^2, warm started in this order
 LRS = (1e-4, 3e-4, 1e-3)
 CHUNK = 8192
 
@@ -80,7 +80,7 @@ def fit_ridge(X, Y, idx):
     return {**st.result(), "lambda": RIDGE_LAMBDAS[r.best], "n_train": len(idx["train"])}
 
 
-def fit_mlp(X, Y, idx, width=2048, epochs=30, patience=3, bs=4096, seed=0):
+def fit_mlp(X, Y, idx, width=2048, epochs=60, patience=4, bs=4096, seed=0):
     """Inputs standardized per feature with train statistics; the output bias starts at the
     train target mean. Per LR: early stopping on val MSE; the best (LR, epoch) is scored on test."""
     dev = X["train"].device
@@ -151,7 +151,7 @@ def score(logits, y, img, n_classes):
     }  # fmt: skip
 
 
-def fit_semantic(X, lab, img, n_classes, max_iter=400):
+def fit_semantic(X, lab, img, n_classes, max_iter=600):
     """X: split -> all tokens (raw, GPU); lab: split -> [n] long labels (-1 unlabelled); img: image index per token."""
     dev, d = X["train"].device, X["train"].shape[1]
     idx = {s: (lab[s] >= 0).nonzero().squeeze(1) for s in lab}
@@ -211,8 +211,8 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--sites", type=lambda s: s.split(","))
     ap.add_argument("--synthetic", help="N,T,d: random data of this size instead of a cache (throughput probe)")
-    ap.add_argument("--max-iter", type=int, default=400)
-    ap.add_argument("--epochs", type=int, default=30)
+    ap.add_argument("--max-iter", type=int, default=600)
+    ap.add_argument("--epochs", type=int, default=60)
     a = ap.parse_args()
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     t_start = time.time()
