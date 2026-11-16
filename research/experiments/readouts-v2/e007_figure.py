@@ -25,7 +25,7 @@ MODELS = [
 INK, MUTED, GRID, BG = "#0b0b0b", "#52514e", "#e4e3df", "#fcfcfb"
 # (title, metric in the summary, y range, LLM sites only)
 PANELS = [
-    ("within-image acc minus majority-label oracle (mask labels)", "within_minus_major", (-0.2, 0.2), False),
+    ("within-image acc minus majority oracle", "within_minus_major", (-0.2, 0.2), False),
     ("dense R2, cell-mean colour", "r2_mean", (0, 1), False),
     ("dense R2, within-cell detail", "r2_detail", (0, 1), False),
     ("logit lens top-5 hit", "logit_top5", (0, 0.32), True),
@@ -64,7 +64,7 @@ axes[5].axis("off")
 handles, labels = axes[0].get_legend_handles_labels()
 what = f"split seed {seeds[0]}" if len(seeds) == 1 else f"mean over split seeds {seeds}, band = 1 std"
 axes[5].legend(handles, labels, loc="center left", frameon=False, fontsize=10, title=f"model (v2 protocol, test split, {what})", title_fontsize=9, alignment="left")
-fig.suptitle("readouts-v2 e007, v2 protocol: identity beyond context +0.08 to +0.17 at LLM sites, R2 is cell-mean colour, object words peak at layers 24 to 28 under the logit lens", x=0.01, ha="left", fontsize=11)
+fig.suptitle("readouts-v2 e007, v2 protocol: identity beyond context +0.08 to +0.16 at LLM sites, R2 is cell-mean colour, object words peak at layers 24 to 28 under the logit lens", x=0.01, ha="left", fontsize=11)
 fig.tight_layout(rect=(0, 0, 1, 0.96))
 fig.savefig(HERE / "figures" / "e007_v2_protocol.png", dpi=150)
 print("wrote", HERE / "figures" / "e007_v2_protocol.png")
