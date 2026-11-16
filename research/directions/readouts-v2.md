@@ -11,9 +11,10 @@ budget_gpu_hours: 20
 spent_gpu_hours: 2.55
 max_jobs_in_flight: 4
 jobs:
-- 8612881
-- 8612882
-- 8612883
+- 8613133
+- 8613134
+- 8613135
+- 8613136
 jobs_archived:
 - 8603110
 - 8603117
@@ -28,8 +29,12 @@ jobs_archived:
 - 8612363
 - 8612364
 - 8612840
-last_wake: '2026-11-16T01:00:01-05:00'
-next_id: 6
+- 8612881
+- 8612882
+- 8612883
+- 8613116
+last_wake: '2026-11-16T02:33:21-05:00'
+next_id: 7
 model: claude-fable-5-2
 effort: high
 max_turns: 200
@@ -194,3 +199,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-11-15 12:40  e001 done (test-split baselines: 4/5 prelim numbers within 0.03, oracle macro-F1 0.557 vs 0.611; mask labels raise the oracle; within_major 0.68-0.74 vs chance 0.34-0.39) | e002 done (v1 identity 23046/23046 rows, checks OK x2, rescore exact; 0.14 GPU-h, jobs 8603110 8603117 8603118 8603119 8603152 8603153) | e003 submitted 8603176 8603177 8603178 8603179 (rescore 25 Prismatic v1 runs + LLaVA base, debug-nextgen) | OSC checkout cloned, envs built
 2026-11-16 00:39  e003 done (26 v1 runs rescored, v1 rows reproduced with max abs delta 0; logit lens top-5 0.00 at llm.0, peak 0.20-0.27 at llm.24 vs tuned 0.09-0.13 flat; r2_detail max 0.086 at LLM sites, SigLIP llm.0 r2_mean 0.926; within_acc - within_major 0.096-0.124 at llm.32; predictions a miss, b c d e hit; 1.29 GPU-h, jobs 8603176 8603177 8603178 8603179; figure figures/e003_rescore.png) | e004 submitted 8612363 8612364 (lstsq vs v1 logistic probe, clip-224px and dinov2-224px, debug-nextgen, est. 0.42 GPU-h)
 2026-11-16 01:37  e004 done (lstsq vs v1 probe, box labels, clip and dinov2 224: macro-F1 -0.054 to -0.113 at the 4 encoder sites from 25 % depth on both models, -0.035 to +0.005 at LLM sites, within-major margin within 0.011 at LLM sites; lambda at the grid floor at 7 of 14 sites; fallback trigger 4 and 4 sites, needs more than 4: not fired; predictions 2 of 6 hit; 0.25 GPU-h, jobs 8612363 8612364; figure figures/e004_lstsq_vs_v1.png) | e005 smoke 8612840 done (3:03, cache 12.5 img/s, fits 69 s at 300 images, 0.05 GPU-h) | e005 submitted 8612881 8612882 8612883 (clip, dinov2, siglip 224: `vlviz cache` of 5 sites to node disk, then offline dense ridge / MLP / prior control and lstsq vs L-BFGS logistic on box and mask labels, which decides the e007 solver; debug-nextgen, est. 22 to 36 min each, 1.1 to 1.8 GPU-h)
+2026-11-16 02:33  e005 done (dense: MLP minus ridge within-cell detail -0.033 to -0.003 at the 9 LLM sites, +0.13 to +0.22 at 50 % encoder depth, prior control R2 0.017; semantic: L-BFGS logistic equals the v1 probe within 0.014 at all 15 sites, beats lstsq by 0.07 to 0.12 at encoder sites and 0.01 to 0.04 at LLM sites under box labels, 0.03 to 0.11 under mask labels: decision rule fired on 3 of 3 models, e007 solver is logistic; L-BFGS stopped on the loss tolerance, gradient tolerance reached at 0 of 15; predictions 6 of 9 hit; 0.87 GPU-h with the smoke, jobs 8612881 8612882 8612883; figure figures/e005_mlp_logistic.png) | e006 smoke 8613116 done (4:33, textlens 4.8 steps/s with 24 translators, rescore 5.49 img/s, 0.08 GPU-h) | e006 submitted 8613133 8613134 8613135 8613136 (`vlviz textlens` on train-split COCO captions then rescore with tuned, logit and text lenses, six Prismatic checkpoints and LLaVA, debug-nextgen, est. 2.6 GPU-h)
