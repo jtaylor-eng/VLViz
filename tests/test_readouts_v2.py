@@ -115,7 +115,13 @@ def test_logistic_probe():
     f1 = macro_f1(confusion(probe.logits("s.0", xt[mt]).argmax(-1), yt[mt], c))
     assert f1 > 0.95, f1
     assert probe.chosen("s.0")[1] in l2s and probe.best["s.1"] == 0 and probe.fit["s.1"] == []
-    assert set(probe.state_dict()["s.0"]) == {"W", "l2", "fit"}
+    sd = probe.state_dict()
+    assert set(sd["s.0"]) == {"W", "l2", "fit", "val_f1"} and len(sd["s.0"]["val_f1"]) == len(l2s) and sd["s.1"]["val_f1"] == []
+    assert max(sd["s.0"]["val_f1"]) == probe.val_f1["s.0"]
+    capped = LogisticProbes({"s.0": d}, c, l2s, "cpu", max_iter=3)
+    capped.update("s.0", xs, ys)
+    capped.solve()
+    assert all(f["iters"] <= 3 for f in capped.fit["s.0"])
 
 
 if __name__ == "__main__":

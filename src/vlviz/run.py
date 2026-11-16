@@ -58,6 +58,7 @@ class Config:
     background: str = "exclude"  # mask labels only. exclude: tokens on no mask are unlabelled; class: they form an extra class
     semantic_solver: str = "sgd"  # sgd: logistic probe; lstsq: closed-form least squares onto one-hot targets (one pass); logistic: L-BFGS logistic regression on the labelled train tokens of one pass
     l2s: tuple[float, ...] = (1e-1, 1e-2, 1e-3, 1e-4)  # logistic solver: L2 grid, warm started in this order, chosen on val
+    lbfgs_iters: int = 600  # logistic solver: L-BFGS iteration cap per L2 value
     lens_mode: tuple[str, ...] = ("tuned",)  # tuned (readout "lens") | logit ("lens_logit") | text ("lens_text", needs text_lens)
     text_lens: str = ""  # translators written by `vlviz textlens`, for lens mode "text"
     eval_from: str = ""  # run directory: load its probes.pt and only score the test split (no training, no val)
@@ -197,7 +198,7 @@ def run(adapter: Adapter, cfg: Config) -> Path:
         sem = ctrl = lens = verbal = None
         train_loss: dict[str, dict[str, list]] = {}  # readout -> site -> mean loss per epoch
         if do_sem and lbfgs:
-            sem = LogisticProbes({s: d for s, d in dims.items() if stage_of(s) in spatial}, n_classes, cfg.l2s, dev)
+            sem = LogisticProbes({s: d for s, d in dims.items() if stage_of(s) in spatial}, n_classes, cfg.l2s, dev, cfg.lbfgs_iters)
         elif do_sem and lsq:
             # Inverse class frequency weights need the label counts before the pass: one
             # sweep over train that only encodes (no forward).

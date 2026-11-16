@@ -123,6 +123,7 @@ class LogisticProbes:
         self.conf: dict = {}
         self.best: dict[str, int] = {}
         self.val_f1: dict[str, float] = {}
+        self.val_scores: dict[str, list] = {}  # site -> val macro-F1 per l2
 
     def update(self, site: str, h: Tensor, labels: Tensor) -> None:
         m = labels >= 0
@@ -178,6 +179,7 @@ class LogisticProbes:
             scores = [macro_f1(c) for c in self.conf[site]]
             self.best[site] = max(range(len(scores)), key=scores.__getitem__)  # ties: the first (largest) l2
             self.val_f1[site] = scores[self.best[site]]
+            self.val_scores[site] = scores
 
     def weight(self, site: str) -> Tensor:
         return self.W[site][self.best.get(site, 0)]
@@ -189,7 +191,7 @@ class LogisticProbes:
         return "logistic", self.l2s[self.best[site]]
 
     def state_dict(self) -> dict:
-        return {s: {"W": self.weight(s).cpu(), "l2": self.chosen(s)[1], "fit": self.fit[s]} for s in self.best}
+        return {s: {"W": self.weight(s).cpu(), "l2": self.chosen(s)[1], "fit": self.fit[s], "val_f1": self.val_scores.get(s, [])} for s in self.best}
 
 
 def confusion(pred: Tensor, target: Tensor, n_classes: int) -> Tensor:
