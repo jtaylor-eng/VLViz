@@ -4,9 +4,9 @@ title: "Does pixel-space generation training (HiDream-O1-Image-8B vs Qwen3-VL-8B
 project: vlviz
 type: direction
 cluster: ascend
-status: active
+status: paused
 wake: on_jobs
-budget_gpu_hours: 100
+budget_gpu_hours: 15
 spent_gpu_hours: 0
 max_jobs_in_flight: 4
 jobs: []
@@ -19,27 +19,32 @@ effort: null
 ---
 # Does pixel-space generation training (HiDream-O1-Image-8B vs Qwen3-VL-8B) preserve dense recoverability deeper in the LLM at the expense of verbalizability?
 
-Frontmatter fields: `status` active|paused|done. `wake` now|on_jobs (the loop runs this
-direction on the next tick when `now`, otherwise only when a listed job finishes).
-`jobs` = ids currently in flight; finished ids move to `jobs_archived` (never delete ids,
-they feed the GPU-hour accounting). `budget_gpu_hours` is a hard stop. `model`/`effort`/`max_turns`/`timeout_minutes` override the registry defaults for this direction only (null = registry). Optional `max_wakes: N` pauses the direction after N wakes.
+Read first: `AGENTS.md` (Frozen protocol v2, adapter contract, standalone `slurm/textlens.sh` and `slurm/protocol_v2.sh`, OSC rules), `context/writeups/experiment_plan.tex` (§4.6 Output), and `research/experiments/readouts-v2/REPORT.md` (Axis 1 baselines).
 
 ## Goal
-What question this direction answers and what result would settle it.
+Compare `Qwen3-VL-8B-Instruct` (understanding only) against `HiDream-O1-Image-8B` (initialized from `Qwen3-VL-8B-Instruct` and trained for pixel-space flow-matching image generation) on the same COCO val2017 images passed through the SigLIP2 condition-token path. Read out HiDream with **both** its own text-trained lens and Qwen3-VL-8B's text-trained lens (fixed readout, via `TEXT_LENS=...`), and check HiDream's captioning capability first to quantify LM-head drift. Settled when `research/experiments/output-objective/REPORT.md` compares all three v2 readouts across depth with PNGs and scored predictions.
 
 ## Theory
-Why it might work. Cite the proposal / paper sections. Note the strongest counter-argument.
+From `experiment_plan.tex` §4.6: HiDream-O1-Image-8B starts directly from Qwen3-VL-8B-Instruct weights and continues training for pixel-space generation. Probing the condition-token residual stream before and after generation training tests whether a generative output objective forces middle and late LLM layers to retain richer spatial/dense information, and whether that comes at the cost of text-space verbalizability.
+- **Predictions:** (1) Generation training raises dense recoverability (`r2_mean` by `>= +0.05` and/or `r2_detail` by `>= +0.02`) in middle and late LLM layers (`50–100%` depth) of the condition tokens relative to Qwen3-VL-8B. (2) Verbalizability (logit lens and text-trained lens top-5 hit) is lower in HiDream than in Qwen3-VL-8B (peak drop `>= 0.05`), even when read out through Qwen3-VL-8B's fixed text lens (and/or fixed `unembed`). (3) Local semantic margin (`within_acc - within_major`) is largely preserved (`|delta| <= 0.03`).
+- **Strongest counter-argument & confounds:** Generation training also changed the training data and schedule, not solely the loss; HiDream's text head (`lm_head`) may have drifted or been frozen/dropped — verify its captioning ability and `lm_head` weight diff against Qwen3-VL-8B before interpreting lens numbers! (If HiDream's `lm_head` drifted, add a `qwen_unembed` adapter option to test whether internal representations stayed aligned to Qwen's vocabulary space.)
 
 ## Hypothesis backlog
-Ordered. The agent takes from the top unless results change the plan, and records why
-when it deviates.
-1.
-2.
+1. **e001 — Adapters, weight-diff & captioning sanity (`Qwen3-VL-8B-Instruct`, `HiDream-O1-Image-8B`).** Prefetch both checkpoints on the login node (verify exact HF repo ID for HiDream-O1-Image-8B; if gated or unavailable, pause and report immediately!). Check exact parameter diffs between Qwen3-VL-8B and HiDream (`vision_tower`, `lm_head`, `llm` layers) and run 4-image captioning sanity on both. Build `models/qwen3vl/` and `models/hidream_o1/` (supporting `--arg unembed_from=qwen` if `lm_head` drifted), pass `vlviz check` (`OK`) on both, and run `LIMIT=300` smokes. Prediction: both load cleanly on A100 40 GB (`< 25 GB` peak), pass `vlviz check`, and HiDream's `lm_head` differs from Qwen3-VL's (70%).
+2. **e002 — Full v2 protocol on Qwen3-VL-8B and HiDream-O1-Image-8B (`split_seed=0`).** Train `captions_train2017` text lenses (`slurm/textlens.sh`) on both Qwen3-VL-8B and HiDream (if HiDream retains coherent text generation). Run `slurm/protocol_v2.sh` (`split_seed=0`, `--site-preset 14`) on:
+   - `Qwen3-VL-8B-Instruct` (own text lens)
+   - `HiDream-O1-Image-8B` (own text lens)
+   - `HiDream-O1-Image-8B` rescored (`vlviz rescore --lens-mode logit,text --text-lens <qwen lens.pt>`, plus Qwen `unembed` control if `lm_head` drifted).
+   Prediction: HiDream increases `50–100%` LLM `r2_mean` by `>= +0.05` (65%), lowers logit-lens peak by `>= 0.05` (70%), and changes semantic margin by `<= 0.03` (60%).
+3. **e003 — Multi-seed check (`split_seed=1,2`) & `vlviz recon` visual check.** Run seeds 1 & 2 on both models if budget allows (`>= 5 GPU-h`), plus `vlviz recon` on 2 sample images at `50%/75%/100%` LLM depth to check whether dense gains are visually mean-color or detail.
+4. **e004 — Figures & final report.** Generate paired depth-curve PNGs, cross-lens comparison table, and write `research/experiments/output-objective/REPORT.md`.
 
 ## Constraints
-- Files the agent may change:
-- Fixed protocol (data, eval, seeds, metric, checkpoint selection):
-- Per-experiment ceiling (GPU-hours, walltime):
+- **May change:** `models/qwen3vl/**`, `models/hidream_o1/**`, `research/directions/output-objective.md`, `research/experiments/output-objective/**`.
+- **May not change:** `src/vlviz/**`, root `pyproject.toml`, `AGENTS.md`, other model dirs.
+- **Fixed protocol:** Frozen protocol v2 (`AGENTS.md`); same image preprocessing/grid verified between Qwen3-VL and HiDream (pin `--patch` if grids differ); test never used for selection; never mutate an OSC checkout with active jobs.
+- **Per-job ceiling:** 2 GPU-h, 2 h walltime on `nextgen`; `debug-nextgen` for jobs `< 1 h`.
 
 ## Log
 One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobids> | eNNN done <metric> | paused: <reason>`
+2026-11-29  created dormant from finalized v2 main (4271a3b)
