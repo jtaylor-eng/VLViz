@@ -10,10 +10,10 @@ wake: on_jobs
 budget_gpu_hours: 15
 spent_gpu_hours: 0
 max_jobs_in_flight: 4
-jobs: []
+jobs: [8811207, 8811208, 8811209]
 jobs_archived: []
-last_wake: null
-next_id: 1
+last_wake: 2026-11-29T18:47:00
+next_id: 2
 backend: null
 model: null
 effort: null
@@ -50,3 +50,4 @@ From `experiment_plan.tex` §4.7: in COCO images, objects are not spatially unif
 One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobids> | eNNN done <metric> | paused: <reason>`
 2026-11-29  created dormant from finalized v2 main (4271a3b)
 2026-11-29 17:27  resumed: by user
+2026-11-29 18:47  e001 submitted 8811207,8811208,8811209 (llava15 textlens + smoke + v2 flip-control)
