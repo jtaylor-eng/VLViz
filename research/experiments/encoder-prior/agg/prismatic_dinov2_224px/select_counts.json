@@ -1,0 +1,17 @@
+{
+ "prismatic_dinov2_224px/baseline": {
+  "dense": {
+   "p_dense": 14
+  },
+  "lens": {
+   "p_mid": 8,
+   "p_ext": 1
+  },
+  "semantic": {
+   "p_hi": 2,
+   "p_mid": 1,
+   "p_lo": 7,
+   "p_ext": 4
+  }
+ }
+}

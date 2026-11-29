@@ -1,0 +1,17 @@
+sha 3d97eae60f6995b0bf7de11bd043af74a26098c7  model prismatic  args --epochs 8 --decay --val-at 4 --control --resume --readouts semantic,lens --lr-probe 1e-2 --lr-lens 1e-3 --tag p_hi --arg model_id=dinov2-224px+7b --sites vit.0,vit.6,vit.12,vit.17,vit.23,llm.0,llm.4,llm.8,llm.12,llm.16,llm.20,llm.24,llm.28,llm.32
+name, memory.total [MiB], driver_version
+NVIDIA A100-PCIE-40GB, 40960 MiB, 580.95.05
+NVIDIA A100-PCIE-40GB, 40960 MiB, 580.95.05
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1643: FutureWarning: `torch.jit.interface` is deprecated. Please use `torch.compile` instead.
+  warnings.warn(
+prismatic dinov2-224px+7b: vision dinov2-vit-l (timm pretrained), 224px letterbox, llm vicuna-v15-7b
+resumed from /fs/scratch/PAS2836/jacktaylor/vlviz_runs/prismatic_dinov2_224px/baseline/p_hi/ckpt.pt at epoch 7
+[train 7] semantic mean train loss over sites: 0.6983
+[train 7] control mean train loss over sites: 3.2675
+[train 7] lens mean train loss over sites: 0.2486
+[val_at 8] scored val in 1.4 min
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/prismatic_dinov2_224px/baseline/p_hi/metrics.csv (42772 rows) in 619.8 s

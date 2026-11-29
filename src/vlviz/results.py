@@ -12,7 +12,7 @@ COLUMNS = [
     "site",
     "stage",
     "depth_norm",  # site index within its stage / (stage sites - 1)
-    "readout",  # semantic | control | dense | lens
+    "readout",  # semantic | control | dense | lens | lens_logit | lens_text
     "metric",
     "token_idx",  # spatial stages: row * grid + col on the image grid; else token index; -1 = aggregate
     "value",
@@ -42,6 +42,7 @@ def read(*paths: str | Path) -> list[dict]:
 
 
 GROUP = {"semantic": "semantic", "control": "semantic", "lens": "lens", "dense": "dense"}
+GROUP |= {"lens_logit": "lens_logit", "lens_text": "lens_text"}  # --lens-mode logit / text: nothing to select
 
 
 def select(csv_paths, out: str | Path) -> dict:
@@ -60,7 +61,7 @@ def select(csv_paths, out: str | Path) -> dict:
             score.setdefault(key, {})[r["tag"]] = r["value"]
         elif (r["readout"], r["metric"]) == ("lens", "kl"):
             score.setdefault(key, {})[r["tag"]] = -r["value"]
-        elif r["readout"] == "dense":
+        elif r["readout"] in ("dense", "lens_logit", "lens_text"):
             score.setdefault(key, {}).setdefault(r["tag"], 0.0)
     chosen = {key: max(tags, key=tags.get) for key, tags in score.items()}  # ties: first run listed
     kept = []

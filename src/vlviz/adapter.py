@@ -58,6 +58,11 @@ class Adapter(Protocol):
     # def logits(self, enc: Encoded) -> Tensor:
     #     """The model's own output logits at the lens stage's positions, [N, vocab]."""
 
+    # Optional, used only by `vlviz textlens`:
+    # def encode_text(self, texts: list[str]) -> Encoded:
+    #     """A text-only batch (no image) that `forward` accepts. stages["llm"].pos lists the
+    #     text positions (BOS and padding excluded) in the activations flattened to [-1, d]."""
+
     def vocab(self) -> list[str]:
         """Text of every vocab id, with one leading space when the token starts a word
         (e.g. sentencepiece "\u2581cat" -> " cat", continuation "ira" -> "ira")."""

@@ -21,10 +21,12 @@ class Ridge:
     def _bias(x: Tensor, dtype) -> Tensor:
         return torch.cat([x.to(dtype), x.new_ones(x.shape[0], 1, dtype=dtype)], 1)
 
-    def update(self, x: Tensor, y: Tensor) -> None:
+    def update(self, x: Tensor, y: Tensor, w: Tensor | None = None) -> None:
+        """w [n]: optional per-row weights (weighted least squares)."""
         x = self._bias(x, torch.float64)
-        self.xtx += x.T @ x
-        self.xty += x.T @ y.double()
+        xw = x if w is None else x * w.double()[:, None]
+        self.xtx += xw.T @ x
+        self.xty += xw.T @ y.double()
         self.n += x.shape[0]
 
     @property

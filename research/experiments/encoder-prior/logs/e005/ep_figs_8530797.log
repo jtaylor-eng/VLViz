@@ -1,0 +1,21 @@
+sha 3d97eae60f6995b0bf7de11bd043af74a26098c7  args clip-224px+7b
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1643: FutureWarning: `torch.jit.interface` is deprecated. Please use `torch.compile` instead.
+  warnings.warn(
+prismatic clip-224px+7b: vision clip-vit-l (timm pretrained), 224px letterbox, llm vicuna-v15-7b
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_clip_224px/recon_248314.png
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_clip_224px/recon_10977.png
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/fs/scratch/PAS2836/jacktaylor/wt/vlviz_prismatic_preemptive/encoder-prior/models/prismatic/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1643: FutureWarning: `torch.jit.interface` is deprecated. Please use `torch.compile` instead.
+  warnings.warn(
+prismatic clip-224px+7b: vision clip-vit-l (timm pretrained), 224px letterbox, llm vicuna-v15-7b
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_clip_224px/tokens_248314_llm.16.png
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_clip_224px/tokens_248314_llm.32.png
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_clip_224px/tokens_10977_llm.16.png
+wrote /fs/scratch/PAS2836/jacktaylor/vlviz_runs/encoder_prior_figs/prismatic_clip_224px/tokens_10977_llm.32.png

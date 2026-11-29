@@ -43,6 +43,22 @@ class Llava15:
         vit_pos = torch.arange(1, 1 + len(boxes))  # index 0 is CLS
         return Encoded(dict(inputs), {"vit": Stage(vit_pos, boxes), "llm": Stage(pos, boxes)})
 
+    def encode_text(self, texts):
+        """Text only, for `vlviz textlens`: [BOS] + text per row, right padded (causal attention,
+        so padding cannot reach the text). The "llm" stage is every text position after BOS.
+        `forward` needs no change: without pixel_values the model runs its LLM on the ids."""
+        tok = self.processor.tokenizer
+        side, tok.padding_side = tok.padding_side, "right"
+        try:
+            t = tok(list(texts), return_tensors="pt", padding=True).to(self.device)
+        finally:
+            tok.padding_side = side
+        if (t.input_ids[:, 0] != tok.bos_token_id).any():
+            raise ValueError("expected BOS first in every row")
+        keep = t.attention_mask.bool()
+        keep[:, 0] = False
+        return Encoded({"input_ids": t.input_ids, "attention_mask": t.attention_mask}, {"llm": Stage(keep.flatten().nonzero().squeeze(1), None)})
+
     def forward(self, enc):
         self.model(**enc.inputs)
 

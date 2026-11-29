@@ -1,0 +1,112 @@
+{
+  "model": "prismatic_dinov2_224px",
+  "config": {
+    "out": "/fs/scratch/PAS2836/jacktaylor/vlviz_runs",
+    "condition": "baseline",
+    "tag": "v2_e004_lstsq",
+    "readouts": [
+      "semantic"
+    ],
+    "sites": [
+      "vit.0",
+      "vit.6",
+      "vit.12",
+      "vit.17",
+      "vit.23",
+      "llm.0",
+      "llm.4",
+      "llm.8",
+      "llm.12",
+      "llm.16",
+      "llm.20",
+      "llm.24",
+      "llm.28",
+      "llm.32"
+    ],
+    "views": [
+      "none"
+    ],
+    "control": false,
+    "seed": 0,
+    "split_seed": 0,
+    "limit": null,
+    "train_limit": null,
+    "data_root": null,
+    "epochs": 2,
+    "accum": 8,
+    "lr_probe": 0.001,
+    "lr_lens": 0.001,
+    "wd_probe": 0.0,
+    "decay": false,
+    "val_at": [],
+    "lens_rank": null,
+    "topk": 5,
+    "grid": 24,
+    "res": 224,
+    "patch": null,
+    "lambdas": [
+      1e-05,
+      0.0001,
+      0.001,
+      0.01,
+      0.1,
+      1.0,
+      10.0
+    ],
+    "resume": false,
+    "no_probes": false,
+    "labels": "box",
+    "background": "exclude",
+    "semantic_solver": "lstsq",
+    "lens_mode": [
+      "tuned"
+    ],
+    "text_lens": "",
+    "eval_from": ""
+  },
+  "git_sha": "09c5f224580692657eb6c4b5f3528a6ac14aa290",
+  "sites": [
+    "vit.0",
+    "vit.6",
+    "vit.12",
+    "vit.17",
+    "vit.23",
+    "llm.0",
+    "llm.4",
+    "llm.8",
+    "llm.12",
+    "llm.16",
+    "llm.20",
+    "llm.24",
+    "llm.28",
+    "llm.32"
+  ],
+  "site_dims": {
+    "vit.0": 1024,
+    "vit.6": 1024,
+    "vit.12": 1024,
+    "vit.17": 1024,
+    "vit.23": 1024,
+    "llm.0": 4096,
+    "llm.4": 4096,
+    "llm.8": 4096,
+    "llm.12": 4096,
+    "llm.16": 4096,
+    "llm.20": 4096,
+    "llm.24": 4096,
+    "llm.28": 4096,
+    "llm.32": 4096
+  },
+  "patch": {},
+  "n_images": {
+    "train": 3000,
+    "val": 1000,
+    "test": 1000
+  },
+  "lens_unverbalizable_classes": [],
+  "train_loss_per_epoch": {},
+  "val_at": {},
+  "best_epoch": {},
+  "peak_gpu_gb": 15.78,
+  "walltime_s": 413.2
+}
