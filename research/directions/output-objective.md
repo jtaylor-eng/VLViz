@@ -10,10 +10,10 @@ wake: on_jobs
 budget_gpu_hours: 15
 spent_gpu_hours: 0
 max_jobs_in_flight: 4
-jobs: []
+jobs: [8811155, 8811156, 8811157, 8811158]
 jobs_archived: []
-last_wake: null
-next_id: 1
+last_wake: "2026-11-29T18:41:00"
+next_id: 2
 backend: null
 model: null
 effort: null
@@ -50,3 +50,4 @@ From `experiment_plan.tex` §4.6: HiDream-O1-Image-8B starts directly from Qwen3
 One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobids> | eNNN done <metric> | paused: <reason>`
 2026-11-29  created dormant from finalized v2 main (4271a3b)
 2026-11-29 17:28  resumed: by user
+2026-11-29 18:41  e001 submitted 8811155 8811156 8811157 8811158 (adapters + weight diff + captioning + LIMIT=300 smokes)
