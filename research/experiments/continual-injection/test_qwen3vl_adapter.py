@@ -1,0 +1,293 @@
+"""CPU unit tests for models/qwen3vl/adapter.py using a miniature Qwen3VLForConditionalGeneration.
+
+Verifies:
+1. `vlviz.check.check` passes on landscape & portrait images (including logits, vocab, encode_text,
+   and all zero_ds* / mean_ds* conditions).
+2. Exact DeepStack residual identity: llm.{k+1} - pre.{k} == ds.{k} at visual token positions.
+3. Exact ablation causality: zero_ds{k} leaves upstream stages bit-identical, zeroes ds.{k}, and
+   makes llm.{k+1} == pre.{k}; mean_ds{k} sets llm.{k+1} - pre.{k} == mu_{k}.
+4. Exact spatial alignment: vit_boxes (block-major) and merged_boxes (raster) match the pixels in
+   Qwen2VLImageProcessor's patchified pixel_values.
+"""
+
+from pathlib import Path
+import sys
+import tempfile
+
+from PIL import Image
+import torch
+from transformers import Qwen3VLConfig, Qwen3VLForConditionalGeneration, Qwen3VLProcessor
+from transformers.models.qwen2_vl.image_processing_qwen2_vl import Qwen2VLImageProcessor
+
+REPO = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(REPO / "models" / "qwen3vl"))
+
+from adapter import Qwen3VL, _load_means  # noqa: E402
+from vlviz.adapter import site_preset  # noqa: E402
+from vlviz.check import check  # noqa: E402
+from vlviz.core import geometry  # noqa: E402
+from vlviz.data.transforms import canonical  # noqa: E402
+from vlviz.hooks import capture  # noqa: E402
+
+
+class _TinyTokenizer:
+    """Minimal byte-level-BPE-like tokenizer with Qwen3 chat template & image tokens."""
+
+    def __init__(self):
+        self.padding_side = "right"
+        self.special = {
+            "<|endoftext|>": 0,
+            "<|im_start|>": 1,
+            "<|im_end|>": 2,
+            "<|vision_start|>": 3,
+            "<|vision_end|>": 4,
+            "<|image_pad|>": 5,
+            "<|video_pad|>": 6,
+        }
+        words = [
+            "user", "assistant", "\n", "Describe", "the", "image", ".", "A", "cat",
+            "sitting", "on", "a", "wooden", "table", "Two", "dogs", "running", "in",
+            "park", "dog", "car", "person", "chair", "bottle", "cup", "light",
+        ]
+        self.id_to_tok = [None] * (len(self.special) + 2 * len(words))
+        for tok, idx in self.special.items():
+            self.id_to_tok[idx] = tok
+        cur = len(self.special)
+        self.tok_to_id = dict(self.special)
+        for w in words:
+            for piece in (w, "Ġ" + w):
+                self.id_to_tok[cur] = piece
+                self.tok_to_id[piece] = cur
+                cur += 1
+        self.pad_token_id = 0
+        self.bos_token_id = None
+        self.eos_token_id = 2
+        self.image_token = "<|image_pad|>"
+        self.video_token = "<|video_pad|>"
+        self.image_token_id = 5
+        self.video_token_id = 6
+        self.vision_start_token = "<|vision_start|>"
+        self.vision_end_token = "<|vision_end|>"
+        self.vision_start_token_id = 3
+        self.vision_end_token_id = 4
+
+    def __len__(self):
+        return len(self.id_to_tok)
+
+    def convert_tokens_to_ids(self, tok):
+        return self.tok_to_id[tok]
+
+    def convert_ids_to_tokens(self, ids):
+        return [self.id_to_tok[i] for i in ids]
+
+    def _encode_one(self, text: str) -> list[int]:
+        ids = []
+        i = 0
+        while i < len(text):
+            matched = False
+            for sp, sid in self.special.items():
+                if text.startswith(sp, i):
+                    ids.append(sid)
+                    i += len(sp)
+                    matched = True
+                    break
+            if matched:
+                continue
+            if text[i] == " ":
+                i += 1
+                j = i
+                while j < len(text) and text[j] not in " \n<":
+                    j += 1
+                w = text[i:j].rstrip(".")
+                ids.append(self.tok_to_id.get("Ġ" + w, self.tok_to_id.get("Ġthe")))
+                i = j
+            elif text[i] == "\n":
+                ids.append(self.tok_to_id["\n"])
+                i += 1
+            else:
+                j = i
+                while j < len(text) and text[j] not in " \n<":
+                    j += 1
+                w = text[i:j].rstrip(".")
+                ids.append(self.tok_to_id.get(w, self.tok_to_id.get("the")))
+                i = j
+        return ids
+
+    def __call__(self, texts, return_tensors="pt", padding=False, add_special_tokens=False, **kwargs):
+        if isinstance(texts, str):
+            texts = [texts]
+        seqs = [self._encode_one(t) for t in texts]
+        max_len = max(len(s) for s in seqs) if padding else len(seqs[0])
+        ids = torch.full((len(seqs), max_len), self.pad_token_id, dtype=torch.long)
+        mask = torch.zeros((len(seqs), max_len), dtype=torch.long)
+        for row, s in enumerate(seqs):
+            ids[row, : len(s)] = torch.tensor(s, dtype=torch.long)
+            mask[row, : len(s)] = 1
+        out = {"input_ids": ids, "attention_mask": mask}
+        if kwargs.get("return_mm_token_type_ids"):
+            out["mm_token_type_ids"] = (ids == self.image_token_id).long()
+        class _Batch(dict):
+            def __getattr__(self, k):
+                return self[k]
+
+            def to(self, dev):
+                return _Batch({k: v.to(dev) for k, v in self.items()})
+
+        return _Batch(out)
+
+
+class _TinyProcessor:
+    def __init__(self):
+        self.tokenizer = _TinyTokenizer()
+        self.image_processor = Qwen2VLImageProcessor(
+            patch_size=16,
+            temporal_patch_size=2,
+            merge_size=2,
+            size={"shortest_edge": 64 * 64, "longest_edge": 192 * 192},
+            image_mean=[0.5, 0.5, 0.5],
+            image_std=[0.5, 0.5, 0.5],
+        )
+
+    def apply_chat_template(self, messages, tokenize=False, add_generation_prompt=True):
+        return "<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>Describe the image.<|im_end|>\n<|im_start|>assistant\n"
+
+    def __call__(self, text, images, return_tensors="pt"):
+        img_out = self.image_processor(images=images, return_tensors=return_tensors)
+        thw = img_out["image_grid_thw"][0]
+        n_img = int(thw.prod().item()) // (self.image_processor.merge_size ** 2)
+        expanded = [t.replace("<|image_pad|>", "<|image_pad|>" * n_img, 1) for t in text]
+        txt_out = self.tokenizer(expanded, return_tensors=return_tensors, return_mm_token_type_ids=True)
+        return {**txt_out, **img_out}
+
+
+def _make_tiny_adapter(ds_means=None):
+    torch.manual_seed(0)
+    proc = _TinyProcessor()
+    cfg = Qwen3VLConfig(
+        image_token_id=5,
+        video_token_id=6,
+        vision_start_token_id=3,
+        vision_end_token_id=4,
+        vision_config={
+            "depth": 6,
+            "deepstack_visual_indexes": [1, 3, 5],
+            "hidden_size": 32,
+            "intermediate_size": 64,
+            "num_heads": 4,
+            "num_position_embeddings": 16,
+            "out_hidden_size": 48,
+            "patch_size": 16,
+            "spatial_merge_size": 2,
+            "temporal_patch_size": 2,
+        },
+        text_config={
+            "vocab_size": len(proc.tokenizer),
+            "hidden_size": 48,
+            "intermediate_size": 96,
+            "num_hidden_layers": 6,
+            "num_attention_heads": 4,
+            "num_key_value_heads": 2,
+            "head_dim": 12,
+            "max_position_embeddings": 512,
+            "bos_token_id": 0,
+            "eos_token_id": 2,
+            "rope_scaling": {"mrope_interleaved": True, "mrope_section": [2, 2, 2], "rope_type": "default"},
+        },
+    )
+    model = Qwen3VLForConditionalGeneration(cfg).eval()
+    return Qwen3VL(model, proc, name="qwen3vl_tiny", ds_means=ds_means)
+
+
+def test_check_and_deepstack_identities():
+    means = [torch.randn(48) * 0.25 for _ in range(3)]
+    with tempfile.TemporaryDirectory() as tmp:
+        p = Path(tmp) / "ds_means.pt"
+        torch.save({f"ds.{k}": m for k, m in enumerate(means)}, p)
+        loaded = _load_means(str(p), 3)
+        assert all(torch.equal(a, b) for a, b in zip(means, loaded))
+
+    adapter = _make_tiny_adapter(ds_means=means)
+    assert check(adapter), "vlviz check failed on tiny Qwen3VL"
+
+    # Check site_preset("14") includes all ds and pre sites
+    p14 = site_preset(adapter, "14")
+    assert all(f"ds.{k}" in p14 for k in range(3))
+    assert all(f"pre.{k}" in p14 for k in range(3))
+    assert p14[-1] == adapter.lens_sites[-1]
+
+    # Exact residual addition identity: llm.{k+1} - pre.{k} == ds.{k} at visual positions
+    img = Image.fromarray(torch.randint(0, 256, (160, 224, 3), dtype=torch.uint8).numpy())
+    enc = adapter.encode(img)
+    taps = {s: adapter.tap(s) for s in adapter.sites}
+    with torch.no_grad(), capture(taps) as base:
+        adapter.forward(enc)
+
+    pos = enc.stages["llm"].pos
+    for k in range(3):
+        diff = base[f"llm.{k + 1}"][0, pos] - base[f"pre.{k}"][0, pos]
+        err = float((diff - base[f"ds.{k}"]).abs().max())
+        assert err < 1e-5, f"ds.{k} residual identity failed: max err {err}"
+
+    # Zero-ablation causality per injection
+    for k in range(3):
+        with torch.no_grad(), adapter.conditions[f"zero_ds{k}"](), capture(taps) as ab:
+            adapter.forward(enc)
+        # Upstream stages must be bit-identical
+        for s in [f"vit.{i}" for i in range(7)] + [f"llm.{i}" for i in range(k + 1)] + [f"pre.{i}" for i in range(k + 1)]:
+            assert torch.equal(base[s], ab[s]), f"zero_ds{k} mutated upstream site {s}"
+        assert float(ab[f"ds.{k}"].abs().max()) == 0.0
+        assert torch.allclose(ab[f"llm.{k + 1}"][0, pos], ab[f"pre.{k}"][0, pos], atol=1e-6)
+        assert not torch.equal(base[f"llm.{k + 1}"][0, pos], ab[f"llm.{k + 1}"][0, pos])
+
+    # zero_ds_all
+    with torch.no_grad(), adapter.conditions["zero_ds_all"](), capture(taps) as ab_all:
+        adapter.forward(enc)
+    for k in range(3):
+        assert float(ab_all[f"ds.{k}"].abs().max()) == 0.0
+        assert torch.allclose(ab_all[f"llm.{k + 1}"][0, pos], ab_all[f"pre.{k}"][0, pos], atol=1e-6)
+
+    # mean_ds{k} and mean_ds_all
+    for k in range(3):
+        with torch.no_grad(), adapter.conditions[f"mean_ds{k}"](), capture(taps) as mb:
+            adapter.forward(enc)
+        diff = mb[f"llm.{k + 1}"][0, pos] - mb[f"pre.{k}"][0, pos]
+        assert torch.allclose(diff, means[k].expand_as(diff), atol=1e-5), f"mean_ds{k} mismatch"
+
+    with torch.no_grad(), adapter.conditions["mean_ds_all"](), capture(taps) as mb_all:
+        adapter.forward(enc)
+    for k in range(3):
+        diff = mb_all[f"llm.{k + 1}"][0, pos] - mb_all[f"pre.{k}"][0, pos]
+        assert torch.allclose(diff, means[k].expand_as(diff), atol=1e-5), f"mean_ds_all mismatch at {k}"
+
+    # Spatial box alignment: quadrant-colored image matches patchified pixel_values
+    h, w = 128, 192
+    arr = torch.zeros((h, w, 3), dtype=torch.uint8)
+    arr[: h // 2, : w // 2] = torch.tensor([255, 0, 0], dtype=torch.uint8)     # top-left: red
+    arr[: h // 2, w // 2 :] = torch.tensor([0, 255, 0], dtype=torch.uint8)     # top-right: green
+    arr[h // 2 :, : w // 2] = torch.tensor([0, 0, 255], dtype=torch.uint8)     # bottom-left: blue
+    arr[h // 2 :, w // 2 :] = torch.tensor([255, 255, 0], dtype=torch.uint8)   # bottom-right: yellow
+    qimg = Image.fromarray(arr.numpy())
+    qenc = adapter.encode(qimg)
+    # Recover per-patch mean RGB from normalized pixel_values: shape [N_vit, C*t*p*p]
+    pv = qenc.inputs["pixel_values"].reshape(-1, 3, 2, 16, 16)
+    pv_rgb = (pv.mean(dim=(2, 3, 4)) * 0.5 + 0.5).clamp(0, 1)  # undo mean=0.5, std=0.5
+    # Compare against canonical image sampled at vit_boxes
+    can = canonical(qimg, 224)
+    vit_pix, valid = geometry.pixel_targets(can, qenc.stages["vit"].boxes, p=4)
+    assert valid.all()
+    box_rgb = vit_pix.view(-1, 3, 16).mean(-1)
+    max_color_err = float((pv_rgb - box_rgb).abs().max())
+    assert max_color_err < 0.05, f"vit_boxes spatial misalignment: max color err {max_color_err}"
+
+    # Merged boxes: each merged box covers its 4 child vit_boxes
+    vboxes = qenc.stages["vit"].boxes.view(-1, 4, 4)
+    mboxes = qenc.stages["llm"].boxes
+    assert torch.allclose(vboxes[:, :, 0].min(1).values, mboxes[:, 0], atol=1e-5)
+    assert torch.allclose(vboxes[:, :, 1].min(1).values, mboxes[:, 1], atol=1e-5)
+    assert torch.allclose(vboxes[:, :, 2].max(1).values, mboxes[:, 2], atol=1e-5)
+    assert torch.allclose(vboxes[:, :, 3].max(1).values, mboxes[:, 3], atol=1e-5)
+    print("ALL QWEN3VL ADAPTER UNIT TESTS PASSED")
+
+
+if __name__ == "__main__":
+    test_check_and_deepstack_identities()
