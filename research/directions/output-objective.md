@@ -1,10 +1,11 @@
 ---
 slug: output-objective
-title: "Does pixel-space generation training (HiDream-O1-Image-8B vs Qwen3-VL-8B) preserve dense recoverability deeper in the LLM at the expense of verbalizability?"
+title: Does pixel-space generation training (HiDream-O1-Image-8B vs Qwen3-VL-8B) preserve
+  dense recoverability deeper in the LLM at the expense of verbalizability?
 project: vlviz
 type: direction
 cluster: ascend
-status: paused
+status: active
 wake: on_jobs
 budget_gpu_hours: 15
 spent_gpu_hours: 0
@@ -48,3 +49,4 @@ From `experiment_plan.tex` §4.6: HiDream-O1-Image-8B starts directly from Qwen3
 ## Log
 One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobids> | eNNN done <metric> | paused: <reason>`
 2026-11-29  created dormant from finalized v2 main (4271a3b)
+2026-11-29 17:28  resumed: by user
