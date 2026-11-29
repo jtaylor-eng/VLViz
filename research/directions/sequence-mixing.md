@@ -1,10 +1,11 @@
 ---
 slug: sequence-mixing
-title: "Does causal image attention induce a flip-invariant raster-position gradient in recoverability that disappears under bidirectional image attention?"
+title: Does causal image attention induce a flip-invariant raster-position gradient
+  in recoverability that disappears under bidirectional image attention?
 project: vlviz
 type: direction
 cluster: ascend
-status: paused
+status: active
 wake: on_jobs
 budget_gpu_hours: 15
 spent_gpu_hours: 0
@@ -48,3 +49,4 @@ From `experiment_plan.tex` §4.7: in COCO images, objects are not spatially unif
 ## Log
 One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobids> | eNNN done <metric> | paused: <reason>`
 2026-11-29  created dormant from finalized v2 main (4271a3b)
+2026-11-29 17:27  resumed: by user
