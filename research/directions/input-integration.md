@@ -8,12 +8,20 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 25
-spent_gpu_hours: 0
+spent_gpu_hours: 0.06
 max_jobs_in_flight: 4
-jobs: []
-jobs_archived: []
-last_wake: null
-next_id: 1
+jobs:
+  - "8810427"
+  - "8810428"
+  - "8810429"
+  - "8810430"
+jobs_archived:
+  - "8810056"
+  - "8810057"
+  - "8810090"
+  - "8810222"
+last_wake: "2026-11-29T18:29:00"
+next_id: 2
 backend: null
 model: null
 effort: null
@@ -51,3 +59,4 @@ From `experiment_plan.tex` §4.2 and Axis 1 (`readouts-v2`): in modular VLMs (Pr
 One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobids> | eNNN done <metric> | paused: <reason>`
 2026-11-29  created dormant from finalized v2 main (4271a3b)
 2026-11-29 17:27  resumed: by user
+2026-11-29 18:29  e001 submitted 8810427,8810428,8810429,8810430 (checks 8810056,8810057 OK; sanity 8810090,8810222 4/4 captions OK)
