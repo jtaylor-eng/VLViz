@@ -4,9 +4,9 @@ title: "Does causal image attention induce a flip-invariant raster-position grad
 project: vlviz
 type: direction
 cluster: ascend
-status: active
+status: paused
 wake: on_jobs
-budget_gpu_hours: 100
+budget_gpu_hours: 15
 spent_gpu_hours: 0
 max_jobs_in_flight: 4
 jobs: []
@@ -19,27 +19,32 @@ effort: null
 ---
 # Does causal image attention induce a flip-invariant raster-position gradient in recoverability that disappears under bidirectional image attention?
 
-Frontmatter fields: `status` active|paused|done. `wake` now|on_jobs (the loop runs this
-direction on the next tick when `now`, otherwise only when a listed job finishes).
-`jobs` = ids currently in flight; finished ids move to `jobs_archived` (never delete ids,
-they feed the GPU-hour accounting). `budget_gpu_hours` is a hard stop. `model`/`effort`/`max_turns`/`timeout_minutes` override the registry defaults for this direction only (null = registry). Optional `max_wakes: N` pauses the direction after N wakes.
+Read first: `AGENTS.md` (Frozen protocol v2, adapter contract, standalone `slurm/textlens.sh` and `slurm/protocol_v2.sh`, OSC rules), `context/writeups/experiment_plan.tex` (§4.7 Sequence Mixing), `src/vlviz/data/transforms.py` (`VIEWS` / `MASK_VIEWS`: `none`, `hflip`, `rot180`), and `research/experiments/readouts-v2/REPORT.md` (Axis 1 baselines).
 
 ## Goal
-What question this direction answers and what result would settle it.
+Test whether attention masking over visual tokens (causal vs bidirectional) creates a **content-independent raster-position gradient** in semantic, dense, and verbalizable recoverability using the flip/rotation control (`--views none,hflip,rot180`). Compare:
+1. **Causal image attention:** `Chameleon-7B` (plus our already-built `LLaVA-1.5-7B` or `Prismatic CLIP-224px` as a causal continuous-token control, which costs ~0.5 GPU-h and separates causal attention from Chameleon's discrete VQ tokens!).
+2. **Bidirectional image attention:** `NEO-2B` (bidirectional within the image).
+
+Settled when `research/experiments/sequence-mixing/REPORT.md` reports per-raster-row / per-token-index slopes controlled for content via `none` vs `hflip` vs `rot180` (testing whether the same object scores higher when placed at a late raster position than at an early one), with PNG heatmaps & slope curves and every prediction scored.
 
 ## Theory
-Why it might work. Cite the proposal / paper sections. Note the strongest counter-argument.
+From `experiment_plan.tex` §4.7: in COCO images, objects are not spatially uniform (sky at top, foreground/ground at bottom), so a raw top-to-bottom gradient on `view=none` conflates image prior with attention causality. Evaluating every test image alongside its `180°` rotation (`rot180`) and horizontal flip (`hflip`) places the *same* object instance at early vs late raster token indices.
+- **Predictions:** (1) Under causal image attention (`Chameleon-7B` and the `LLaVA-1.5` causal continuous control), semantic accuracy and logit/text-lens hit increase monotonically with raster token index even after averaging `none` + `rot180` (cancelling top-vs-bottom image prior): bottom-half minus top-half raster gain `>= +0.03` in middle/late LLM layers. (2) Under bidirectional image attention (`NEO-2B`), the `none + rot180` average has zero systematic raster-position slope (`|bottom - top| < 0.015` across LLM layers). (3) `hflip` cancels left-right asymmetries without changing row order, serving as a negative control for row slope and a positive test for within-row causal slope (right > left under causal, flat under bidirectional).
+- **Strongest counter-argument & confounds:** `Chameleon-7B` and `NEO-2B` differ in discrete vs continuous tokens, training data, and scale; the `rot180`/`hflip` control makes the position gradient a **within-model** measurement, and adding `LLaVA-1.5-7B` (or `Prismatic CLIP-224px`) provides a causal continuous-token reference to disentangle causality from VQ discretization. Verify that `Chameleon-7B` weights are downloadable (note: Meta Chameleon on HF may be gated; check access on the login node first and fall back to an open causal-image checkpoint or pause if gated).
 
 ## Hypothesis backlog
-Ordered. The agent takes from the top unless results change the plan, and records why
-when it deviates.
-1.
-2.
+1. **e001 — Causal continuous reference (`LLaVA-1.5-7B`, zero adapter work) + HF availability check for `Chameleon-7B` & `NEO-2B`.** Run `slurm/protocol_v2.sh` (`split_seed=0`, `--views none,hflip,rot180`, reusing or training a `captions_train2017` text lens) on `llava15` (~0.7 GPU-h) to immediately test the flip-control pipeline and measure the causal-continuous baseline slope. Simultaneously verify offline HF access to `Chameleon-7B` and `NEO-2B` on the login node. Prediction: `LLaVA-1.5` shows a statistically significant positive raster slope (`bottom - top >= +0.02` in `none + rot180` average) at `llm.16–llm.32` semantic accuracy and lens hit (70%).
+2. **e002 — `NEO-2B` & `Chameleon-7B` adapters, checks & smokes.** Build `models/neo2b/` and `models/chameleon/` implementing `Adapter` (`encode_text`, `use_cache=False`, exact spatial `Stage.boxes`). Pass `vlviz check` (`OK`) on both and run `LIMIT=300` `slurm/textlens.sh` + `slurm/protocol_v2.sh --views none,hflip,rot180` smokes. Prediction: both pass `vlviz check` without core edits to `src/vlviz/` (65%).
+3. **e003 — Full flip-controlled v2 runs (`Chameleon-7B`, `NEO-2B`, `split_seed=0`, `--views none,hflip,rot180`).** Train `captions_train2017` text lenses (`slurm/textlens.sh`) then run `slurm/protocol_v2.sh` with `--views none,hflip,rot180`. Analyze per-row and per-column slopes (plus per-image paired object-identity regression if needed via `probes.pt`) across `none`, `hflip`, and `rot180`. Prediction: `Chameleon-7B` exhibits positive raster slope (`>= +0.03` bottom minus top in `none + rot180` average) while `NEO-2B` is flat (`|bottom - top| < 0.015`) across LLM depth (75%).
+4. **e004 — Multi-seed / bootstrap CIs & final report.** Compute paired bootstrap 95% CIs on raster slopes (or run `split_seed=1,2` if budget allows), generate 2D spatial heatmaps (`none` vs `rot180` vs average) and slope-vs-depth PNGs, and write `research/experiments/sequence-mixing/REPORT.md`.
 
 ## Constraints
-- Files the agent may change:
-- Fixed protocol (data, eval, seeds, metric, checkpoint selection):
-- Per-experiment ceiling (GPU-hours, walltime):
+- **May change:** `models/chameleon/**`, `models/neo2b/**`, `research/directions/sequence-mixing.md`, `research/experiments/sequence-mixing/**`.
+- **May not change:** `src/vlviz/**`, root `pyproject.toml`, `AGENTS.md`, `models/{llava15,prismatic}/**`.
+- **Fixed protocol:** Frozen protocol v2 (`AGENTS.md`) + `--views none,hflip,rot180` at test time (probes are always trained on `view=none`); test never used for selection; never mutate an OSC checkout with active jobs.
+- **Per-job ceiling:** 2 GPU-h, 2 h walltime on `nextgen`; `debug-nextgen` for jobs `< 1 h`.
 
 ## Log
 One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobids> | eNNN done <metric> | paused: <reason>`
+2026-11-29  created dormant from finalized v2 main (4271a3b)
