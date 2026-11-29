@@ -4,9 +4,9 @@ title: "Do Qwen3-VL DeepStack injections add low-level dense detail to early LLM
 project: vlviz
 type: direction
 cluster: ascend
-status: active
+status: paused
 wake: on_jobs
-budget_gpu_hours: 100
+budget_gpu_hours: 20
 spent_gpu_hours: 0
 max_jobs_in_flight: 4
 jobs: []
@@ -19,27 +19,29 @@ effort: null
 ---
 # Do Qwen3-VL DeepStack injections add low-level dense detail to early LLM layers without moving semantic or verbalizable readouts?
 
-Frontmatter fields: `status` active|paused|done. `wake` now|on_jobs (the loop runs this
-direction on the next tick when `now`, otherwise only when a listed job finishes).
-`jobs` = ids currently in flight; finished ids move to `jobs_archived` (never delete ids,
-they feed the GPU-hour accounting). `budget_gpu_hours` is a hard stop. `model`/`effort`/`max_turns`/`timeout_minutes` override the registry defaults for this direction only (null = registry). Optional `max_wakes: N` pauses the direction after N wakes.
+Read first: `AGENTS.md` (Frozen protocol v2, adapter contract, standalone `slurm/textlens.sh` and `slurm/protocol_v2.sh`, OSC rules), `context/writeups/experiment_plan.tex` (§4.3 Continual Injection), and `research/experiments/readouts-v2/REPORT.md` (Axis 1 baselines).
 
 ## Goal
-What question this direction answers and what result would settle it.
+Dissect Qwen3-VL-8B's three DeepStack visual injections (ViT layers 8, 16, 24 merged into visual token positions after LLM layers 0, 1, 2) using the frozen v2 readouts across baseline, per-injection zero-ablation, mean-ablation, all-three ablation, probes on the injected vectors themselves (and residual stream immediately before/after each addition), and cross-image resample-patching. Settled when `research/experiments/continual-injection/REPORT.md` quantifies dense (`r2_mean`, `r2_detail`), semantic (`within_acc - within_major`, `macro_f1`), and lens (`lens_logit`, `lens_text`) effects across all conditions with PNGs and every prediction scored.
 
 ## Theory
-Why it might work. Cite the proposal / paper sections. Note the strongest counter-argument.
+From `experiment_plan.tex` §4.3: Axis 1 (`readouts-v2`) showed that by ViT 100% depth, `r2_detail` has already fallen to `0.015–0.04` (while at 25–50% ViT depth it is still `0.12–0.83`). Qwen3-VL-8B's DeepStack re-injects shallower ViT layers (8, 16, 24) directly into LLM layers 0, 1, 2.
+- **Predictions:** (1) The shallowest injection (ViT layer 8 → after `llm.0`) carries high `r2_detail` (`>= 0.15`) and low semantic margin (`< +0.05`), causing a visible step-up in `r2_detail` across `llm.1–llm.3` that then decays with depth. (2) Zero- and mean-ablating all three injections drops `llm.1–llm.8` `r2_detail` by `>= 0.05` (and shortens the depth where dense signal survives) while changing late-LLM semantic margin and logit-lens peak by `< 0.03`. (3) Under cross-image resample-patching of the shallow injection, dense probes shift toward the donor image (`donor r2_mean/detail > host`) while semantic probes stay anchored on the host image.
+- **Strongest counter-argument & confounds:** Ablation measures reliance of a DeepStack-trained model, not what a model trained without DeepStack encodes; zero-ablation can push activations off-distribution (mean-ablation controls for norm/bias shift); downstream LLM layers may exhibit compensatory self-repair, so check `llm.0,1,2,3,4` individually rather than only the coarse 14-site grid.
 
 ## Hypothesis backlog
-Ordered. The agent takes from the top unless results change the plan, and records why
-when it deviates.
-1.
-2.
+1. **e001 — Qwen3-VL-8B adapter, DeepStack hooks & smoke.** Prefetch `Qwen/Qwen3-VL-8B-Instruct` on the login node. Build `models/qwen3vl/` implementing `Adapter` (including `encode_text`, `use_cache=False`, native dynamic-res/grid `Stage.boxes`, sites covering ViT + `llm.0,1,2,3,4,8,12,16,20,24,28,32,36` + injected vectors `ds.0,ds.1,ds.2`, and `conditions` for `zero_ds0/1/2/all` and `mean_ds0/1/2/all`). Inspect exact DeepStack layer indices in the HF model code (do not assume 8/16/24 without verifying in config!). Pass `vlviz check` (`OK`) and `LIMIT=300` `slurm/textlens.sh` + `slurm/protocol_v2.sh` smoke. Prediction: passes `vlviz check` without core edits to `src/vlviz/` and runs `>= 5 img/s` on A100 40 GB (65%).
+2. **e002 — Baseline v2 run + injected-vector readout (`split_seed=0`).** Train one `captions_train2017` text lens (`slurm/textlens.sh`) on `llm.0,1,2,3,4,8,12,16,20,24,28,32` (all sites below final). Run full v2 (`split_seed=0`) on baseline with dense early-LLM sampling (`llm.0,1,2,3,4` included) plus the 3 merged injection vectors (`ds.0,1,2`). Also compute per-injection mean vectors on the train split for e003. Prediction: `r2_detail` steps up from `llm.0` to `llm.1–3` by `>= +0.05`, and `ds.0` has higher `r2_detail` and lower semantic margin than `ds.2` (70%).
+3. **e003 — Zero-ablation & mean-ablation sweep (`split_seed=0`).** Reuse the baseline text lens (`LENS_TAG`). Run v2 on `mean_ds_all`, `zero_ds_all`, and individual `mean_ds0`, `mean_ds1`, `mean_ds2` (6 conditions; drop `zero_ds0/1/2` if `mean_ds_all` and `zero_ds_all` agree within `0.01`, or run `zero` only where they diverge). Prediction: `mean_ds_all` eliminates the `llm.1–3` `r2_detail` step-up (`delta <= -0.04`), while `llm.final` semantic margin drops `< 0.03` (65%).
+4. **e004 — Cross-image resample-patching eval (`split_seed=0`, test split).** Axis-local eval script (`research/experiments/continual-injection/resample_patch.py`) loading baseline `probes.pt`: for each test image $i$, inject DeepStack feature $k \in \{0,1,2\}$ from donor image $(i+1)\bmod N$ and score baseline dense (`r2_mean`, `r2_detail`) and semantic (`within_acc`, `macro_f1`) probes against both host and donor targets at `llm.1,2,3,4,8,16,final`. Prediction: patching `ds.0` shifts `llm.1` dense predictions toward donor (`r2_detail` / `r2_mean` positive on donor) while semantic accuracy stays `> 0.60` on host (70%).
+5. **e005 — Figures & final report.** Generate before/after step-up curves, ablation comparison PNGs, and resample-patching plots; write `research/experiments/continual-injection/REPORT.md`.
 
 ## Constraints
-- Files the agent may change:
-- Fixed protocol (data, eval, seeds, metric, checkpoint selection):
-- Per-experiment ceiling (GPU-hours, walltime):
+- **May change:** `models/qwen3vl/**`, `research/directions/continual-injection.md`, `research/experiments/continual-injection/**`.
+- **May not change:** `src/vlviz/**` (unless strictly additive and unit-tested), root `pyproject.toml`, `AGENTS.md`, other model dirs.
+- **Fixed protocol:** Frozen protocol v2 (`AGENTS.md`); early LLM layers (`llm.1,2,3`) added to `--sites` on top of the 14-site grid so DeepStack additions are resolved. Fixed baseline text lens reused across ablation conditions. Never mutate an OSC checkout with active jobs.
+- **Per-job ceiling:** 2 GPU-h, 2 h walltime on `nextgen`; `debug-nextgen` for jobs `< 1 h`.
 
 ## Log
 One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobids> | eNNN done <metric> | paused: <reason>`
+2026-11-29  created dormant from finalized v2 main (4271a3b)
