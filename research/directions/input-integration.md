@@ -1,10 +1,11 @@
 ---
 slug: input-integration
-title: "Does removing the separate vision encoder move where semantic, dense, and verbalizable information emerge along total depth?"
+title: Does removing the separate vision encoder move where semantic, dense, and verbalizable
+  information emerge along total depth?
 project: vlviz
 type: direction
 cluster: ascend
-status: paused
+status: active
 wake: on_jobs
 budget_gpu_hours: 25
 spent_gpu_hours: 0
@@ -49,3 +50,4 @@ From `experiment_plan.tex` §4.2 and Axis 1 (`readouts-v2`): in modular VLMs (Pr
 ## Log
 One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobids> | eNNN done <metric> | paused: <reason>`
 2026-11-29  created dormant from finalized v2 main (4271a3b)
+2026-11-29 17:27  resumed: by user
