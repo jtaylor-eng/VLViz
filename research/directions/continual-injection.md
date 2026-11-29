@@ -1,18 +1,22 @@
 ---
 slug: continual-injection
-title: "Do Qwen3-VL DeepStack injections add low-level dense detail to early LLM layers without moving semantic or verbalizable readouts?"
+title: Do Qwen3-VL DeepStack injections add low-level dense detail to early LLM layers
+  without moving semantic or verbalizable readouts?
 project: vlviz
 type: direction
 cluster: ascend
-status: paused
+status: active
 wake: on_jobs
 budget_gpu_hours: 20
 spent_gpu_hours: 0
 max_jobs_in_flight: 4
-jobs: []
+jobs:
+- '8809803'
+- '8809804'
+- '8809805'
 jobs_archived: []
-last_wake: null
-next_id: 1
+last_wake: '2026-11-29T18:10:21'
+next_id: 2
 backend: null
 model: null
 effort: null
@@ -45,3 +49,5 @@ From `experiment_plan.tex` §4.3: Axis 1 (`readouts-v2`) showed that by ViT 100%
 ## Log
 One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobids> | eNNN done <metric> | paused: <reason>`
 2026-11-29  created dormant from finalized v2 main (4271a3b)
+2026-11-29 17:28  resumed: by user
+2026-11-29 18:10  e001 submitted 8809803,8809804,8809805 (qwen3vl check + LIMIT=300 textlens + protocol_v2 smoke on debug-nextgen)
