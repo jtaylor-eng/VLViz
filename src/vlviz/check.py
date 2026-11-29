@@ -89,6 +89,22 @@ def check(adapter: Adapter) -> bool:
         initial = sum(t.startswith(" ") for t in vocab)
         found = [w for w in ("dog", "car", "person", "table") if tuned_lens.word_token_ids(vocab, w)]
         report("vocab() marks word-initial tokens with a leading space", initial > 0 and len(found) == 4, f"{initial} word-initial, matched {found}")
+        if hasattr(adapter, "encode_text"):
+            t_enc = adapter.encode_text(["A cat sitting on a wooden table.", "Two dogs running in the park."])
+            t_taps = {s: adapter.tap(s) for s in lens_sites}
+            with capture(t_taps) as t_acts:
+                adapter.forward(t_enc)
+            t_pos = t_enc.stages["llm"].pos
+            t_ok = (
+                len(t_pos) > 0
+                and set(t_acts) == set(lens_sites)
+                and all(
+                    int(t_pos.max()) < t_acts[s].flatten(0, -2).shape[0]
+                    and bool(torch.isfinite(t_acts[s].flatten(0, -2)[t_pos.to(t_acts[s].device)].float()).all())
+                    for s in lens_sites
+                )
+            )
+            report("encode_text() fires all lens_sites with finite activations", t_ok, f"{len(t_pos)} text tokens")
 
     print("OK" if ok else "FAILED")
     return ok

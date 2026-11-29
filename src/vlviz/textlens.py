@@ -21,28 +21,51 @@ from pathlib import Path
 
 import torch
 
-from vlviz.adapter import Adapter
+from vlviz.adapter import Adapter, site_preset
 from vlviz.core.semantic import key as site_key
 from vlviz.core.tuned_lens import TunedLens, kl_per_token
-from vlviz.data.coco import Coco, default_root
+from vlviz.data.coco import SIZES, Coco, default_root
 from vlviz.hooks import capture
 
 
-def split_captions(split: str, seed: int, root, limit: int | None, path: str | None) -> list[str]:
-    """Every caption of the split's images, in image order (the split rule is Coco's)."""
-    data = Coco(split, seed, root, limit)
-    path = Path(path) if path else data.root / "annotations" / "captions_val2017.json"
+def split_captions(split: str, seed: int, root, limit: int | None, path: str | None) -> tuple[list[str], Path]:
+    """Captions for train/val. Prefers captions_train2017.json (strictly disjoint from val2017
+    across every split seed); falls back to captions_val2017.json if train2017 is absent."""
+    root_path = Path(root) if root else default_root()
+    if path:
+        cap_path = Path(path)
+    else:
+        train_path = root_path / "annotations" / "captions_train2017.json"
+        cap_path = train_path if train_path.exists() else root_path / "annotations" / "captions_val2017.json"
     by_image: dict[int, list[str]] = {}
-    for a in json.loads(path.read_text())["annotations"]:
+    for a in json.loads(cap_path.read_text())["annotations"]:
         by_image.setdefault(a["image_id"], []).append(" ".join(a["caption"].split()))
-    return [c for i in data.ids for c in by_image.get(i, []) if c]
+    # If this is captions_val2017.json, match Coco's exact split IDs; otherwise (captions_train2017.json
+    # or any disjoint corpus) split the file's own image IDs deterministically using SIZES.
+    if cap_path.name == "captions_val2017.json":
+        ids = Coco(split, seed, root_path, limit).ids
+    else:
+        all_ids = sorted(by_image)
+        random.Random(seed).shuffle(all_ids)
+        if len(all_ids) >= SIZES["train"] + SIZES["val"]:
+            n_tr, n_va = SIZES["train"], SIZES["val"]
+        else:
+            n_tr = max(1, (3 * len(all_ids)) // 4)
+            n_va = len(all_ids) - n_tr
+        if split == "train":
+            ids = all_ids[:n_tr][:limit]
+        elif split == "val":
+            ids = all_ids[n_tr : n_tr + n_va][:limit]
+        else:
+            raise ValueError(f"split must be 'train' or 'val', got {split!r}")
+    return [c for i in ids for c in by_image.get(i, []) if c], cap_path
 
 
 def textlens(
     adapter: Adapter,
-    out: str,
+    out: str | None = None,
     sites: tuple[str, ...] | None = None,
-    lrs: tuple[float, ...] = (1e-4, 3e-4, 1e-3),
+    lrs: tuple[float, ...] = (1e-4, 3e-4, 1e-3, 3e-3),
     epochs: int = 8,
     batch: int = 32,
     split_seed: int = 0,
@@ -50,17 +73,30 @@ def textlens(
     data_root: str | None = None,
     captions: str | None = None,
     seed: int = 0,
+    wd: float = 0.0,
+    preset: str | None = None,
+    out_dir: str | None = None,
+    tag: str = "",
 ) -> dict:
     if not hasattr(adapter, "encode_text"):
         raise ValueError(f"{adapter.name}: the adapter has no encode_text (text-only forward)")
+    if not out and not (out_dir and tag):
+        raise ValueError("pass either --out <path/to/lens.pt> or both --out-dir and --tag")
     final = adapter.lens_sites[-1]
-    sites = tuple(sites) if sites else tuple(adapter.lens_sites[:-1])
+    if sites is not None:
+        sites = tuple(sites)
+    elif preset is not None:
+        sites = tuple(s for s in site_preset(adapter, preset) if s in adapter.lens_sites and s != final)
+    else:
+        sites = tuple(adapter.lens_sites[:-1])
     if unknown := set(sites) - set(adapter.lens_sites[:-1]):
         raise ValueError(f"not lens sites below the final one: {sorted(unknown)}")
     dev = adapter.device
     adapter.model.requires_grad_(False)
     root = data_root or default_root()
-    text = {s: split_captions(s, split_seed, root, limit, captions) for s in ("train", "val")}
+    text, cap_path = {}, None
+    for s in ("train", "val"):
+        text[s], cap_path = split_captions(s, split_seed, root, limit, captions)
     if not text["train"] or not text["val"]:
         raise ValueError("no captions for the split's images")
     taps = {s: adapter.tap(s) for s in (*sites, final)}
@@ -79,7 +115,7 @@ def textlens(
     torch.manual_seed(seed)
     steps = -(-len(text["train"]) // batch) * epochs
     lenses = {lr: TunedLens(dims).to(dev) for lr in lrs}
-    opts = {lr: torch.optim.AdamW(lenses[lr].parameters(), lr=lr, weight_decay=0.0) for lr in lrs}
+    opts = {lr: torch.optim.AdamW(lenses[lr].parameters(), lr=lr, weight_decay=wd) for lr in lrs}
     scheds = {lr: torch.optim.lr_scheduler.CosineAnnealingLR(opts[lr], steps) for lr in lrs}
     logit = TunedLens({}).to(dev)
 
@@ -138,14 +174,16 @@ def textlens(
     chosen = TunedLens(dims)
     for s in sites:
         chosen.t[site_key(s)].load_state_dict(best[s][3])
-    out = Path(out)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    torch.save(chosen.state_dict(), out)
+    out_path = Path(out) if out else Path(out_dir) / adapter.name / "baseline" / tag / "lens.pt"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    torch.save(chosen.state_dict(), out_path)
     meta = {
         "model": adapter.name,
         "sites": list(sites),
         "final": final,
         "lrs": list(lrs),
+        "wd": wd,
+        "captions": str(cap_path),
         "epochs": epochs,
         "batch": batch,
         "split_seed": split_seed,
@@ -159,7 +197,7 @@ def textlens(
         "walltime_s": round(time.time() - t_start, 1),
         "peak_gpu_gb": round(torch.cuda.max_memory_allocated() / 2**30, 2) if dev.type == "cuda" else None,
     }
-    out.with_suffix(".json").write_text(json.dumps(meta, indent=1))
+    out_path.with_suffix(".json").write_text(json.dumps(meta, indent=1))
     print("[textlens] chosen: " + "  ".join(f"{s} KL {best[s][0]:.3f} (lr {best[s][1]:g}, epoch {best[s][2]})" for s in sites), flush=True)
-    print(f"wrote {out} in {meta['walltime_s']} s", flush=True)
+    print(f"wrote {out_path} in {meta['walltime_s']} s", flush=True)
     return meta

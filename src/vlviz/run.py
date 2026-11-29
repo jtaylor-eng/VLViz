@@ -13,11 +13,11 @@ import torch
 import torch.nn.functional as F
 
 from vlviz import results
-from vlviz.adapter import Adapter, stage_of
+from vlviz.adapter import Adapter, site_preset, stage_of
 from vlviz.core import geometry, tuned_lens
 from vlviz.core.controls import control_labels
 from vlviz.core.dense import Ridge
-from vlviz.core.semantic import LinearProbes, LogisticProbes, LstsqProbes, confusion, macro_f1
+from vlviz.core.semantic import LinearProbes, LogisticProbes, LstsqProbes, confusion, load_semantic, macro_f1
 from vlviz.core.semantic import key as site_key
 from vlviz.data.coco import Coco
 from vlviz.data.transforms import MASK_VIEWS, VIEWS, canonical
@@ -30,7 +30,8 @@ class Config:
     condition: str = "baseline"
     tag: str = ""  # run name: output goes to <out>/<model>/<condition>/<tag> and into the CSV
     readouts: tuple[str, ...] = ("semantic", "dense", "lens")
-    sites: tuple[str, ...] | None = None  # subset of adapter.sites; None = all
+    sites: tuple[str, ...] | None = None  # subset of adapter.sites; None = all (or site_preset)
+    site_preset: str | None = None  # named site subset ("14" or "all") when sites is None
     views: tuple[str, ...] = ("none",)  # test-time views; training always uses "none"
     control: bool = False  # also train the shuffled-label control probe
     seed: int = 0  # train order and control labels
@@ -49,8 +50,8 @@ class Config:
     topk: int = 5
     grid: int = 24  # per-token rows of spatial stages are binned on a grid x grid map of the image
     res: int = 224  # dense target resolution (224 or 56)
-    patch: int | None = None  # target pixels per token side; None = from cell size
-    lambdas: tuple[float, ...] = (1e-4, 1e-3, 1e-2, 1e-1, 1.0)
+    patch: int | None = None  # target pixels per token side; None = nominal from square image
+    lambdas: tuple[float, ...] = (1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1.0)
     resume: bool = False  # continue from <out>/ckpt.pt (written after every train epoch)
     no_probes: bool = False  # do not save probes.pt (sweeps)
     # ---- readouts v2 (every default reproduces v1) ----
@@ -61,6 +62,7 @@ class Config:
     lbfgs_iters: int = 600  # logistic solver: L-BFGS iteration cap per L2 value
     lens_mode: tuple[str, ...] = ("tuned",)  # tuned (readout "lens") | logit ("lens_logit") | text ("lens_text", needs text_lens)
     text_lens: str = ""  # translators written by `vlviz textlens`, for lens mode "text"
+    text_lens_tag: str = ""  # shorthand: <out>/<model>/baseline/<tag>/lens.pt when text_lens is empty
     eval_from: str = ""  # run directory: load its probes.pt and only score the test split (no training, no val)
 
 
@@ -109,21 +111,27 @@ def run(adapter: Adapter, cfg: Config) -> Path:
     out.mkdir(parents=True, exist_ok=True)
     ckpt = out / "ckpt.pt"
 
-    sites = [s for s in adapter.sites if cfg.sites is None or s in cfg.sites]
+    if cfg.sites is None and cfg.site_preset is not None:
+        sites = site_preset(adapter, cfg.site_preset)
+    else:
+        sites = [s for s in adapter.sites if cfg.sites is None or s in cfg.sites]
     if unknown := set(cfg.sites or ()) - set(adapter.sites):
         raise ValueError(f"unknown sites: {sorted(unknown)}")
     taps = {s: adapter.tap(s) for s in sites}
     do_sem, do_dense = "semantic" in cfg.readouts, "dense" in cfg.readouts
     # lsq: the semantic probe is fit after one pass and its regularizer chosen on val (lstsq and logistic)
     lsq, lbfgs, evo = cfg.semantic_solver in ("lstsq", "logistic"), cfg.semantic_solver == "logistic", bool(cfg.eval_from)
+    text_lens_path = cfg.text_lens or (str(Path(cfg.out) / adapter.name / "baseline" / cfg.text_lens_tag / "lens.pt") if cfg.text_lens_tag else "")
     if cfg.labels not in ("box", "mask") or cfg.background not in ("exclude", "class") or cfg.semantic_solver not in ("sgd", "lstsq", "logistic"):
         raise ValueError("labels: box|mask, background: exclude|class, semantic_solver: sgd|lstsq|logistic")
     if unknown := set(cfg.lens_mode) - set(LENS_READOUT):
         raise ValueError(f"unknown lens modes: {sorted(unknown)}")
-    if "text" in cfg.lens_mode and not cfg.text_lens:
-        raise ValueError("lens mode 'text' needs --text-lens (a file written by `vlviz textlens`)")
-    if lsq and (cfg.control or evo or cfg.resume):
-        raise ValueError("the lstsq and logistic solvers are a single pass: no control probe, no eval_from, no resume")
+    if "text" in cfg.lens_mode and not text_lens_path and not evo:
+        raise ValueError("lens mode 'text' needs --text-lens or --text-lens-tag (written by `vlviz textlens`)")
+    if "text" in cfg.lens_mode and text_lens_path and not Path(text_lens_path).is_file():
+        raise FileNotFoundError(f"text lens not found: {text_lens_path}")
+    if lsq and (cfg.control or cfg.resume):
+        raise ValueError("the lstsq and logistic solvers are a single pass: no control probe, no resume")
     if evo and cfg.resume:
         raise ValueError("eval_from does not train; drop resume")
     lens_sites = [s for s in adapter.lens_sites if s in sites] if "lens" in cfg.readouts else []
@@ -189,6 +197,12 @@ def run(adapter: Adapter, cfg: Config) -> Path:
         if cfg.condition != "baseline" and cfg.condition not in adapter.conditions:
             raise ValueError(f"{adapter.name} has no condition {cfg.condition!r}")
 
+        if evo:
+            old_manifest = json.loads((Path(cfg.eval_from) / "manifest.json").read_text())
+            patches.update(old_manifest.get("patch", {}))
+        elif do_dense and cfg.patch is None:
+            patches.update(geometry.nominal_patch_size(adapter, cfg.res))
+
         # Peek: one forward to learn site widths, patch sizes and vocab size.
         enc, tg = prepare(data["train"][0], "none")
         acts = forward(enc)
@@ -197,9 +211,9 @@ def run(adapter: Adapter, cfg: Config) -> Path:
         groups = []
         sem = ctrl = lens = verbal = None
         train_loss: dict[str, dict[str, list]] = {}  # readout -> site -> mean loss per epoch
-        if do_sem and lbfgs:
+        if do_sem and not evo and lbfgs:
             sem = LogisticProbes({s: d for s, d in dims.items() if stage_of(s) in spatial}, n_classes, cfg.l2s, dev, cfg.lbfgs_iters)
-        elif do_sem and lsq:
+        elif do_sem and not evo and lsq:
             # Inverse class frequency weights need the label counts before the pass: one
             # sweep over train that only encodes (no forward).
             t0 = time.time()
@@ -211,7 +225,7 @@ def run(adapter: Adapter, cfg: Config) -> Path:
             cw = {st: torch.where(c > 0, c.sum() / ((c > 0).sum() * c.clamp(min=1)), 0.0) for st, c in counts.items()}
             print(f"[labels] counted train labels in {time.time() - t0:.0f} s", flush=True)
             sem = LstsqProbes({s: d for s, d in dims.items() if stage_of(s) in spatial}, n_classes, cfg.lambdas, {s: cw[stage_of(s)] for s in sites if stage_of(s) in spatial}, dev)
-        elif do_sem:
+        elif do_sem and not evo:
             sem = LinearProbes(dims, n_classes).to(dev)
             groups.append({"params": sem.parameters(), "lr": cfg.lr_probe, "weight_decay": cfg.wd_probe})
             if cfg.control:
@@ -229,11 +243,13 @@ def run(adapter: Adapter, cfg: Config) -> Path:
                     lenses["lens"] = lens
                 elif mode == "logit":  # no translator anywhere: the plain logit lens
                     lenses["lens_logit"] = tuned_lens.TunedLens({}).to(dev)
-                else:  # translators trained on text by `vlviz textlens`; sites without one fall back to the logit lens
-                    state = torch.load(cfg.text_lens, map_location=dev)
-                    have = {k.split(".")[1] for k in state}
+                elif text_lens_path:  # translators trained on text by `vlviz textlens`; sites without one fall back to the logit lens
+                    state = torch.load(text_lens_path, map_location=dev)
+                    want = {site_key(s) for s in lens_dims}
+                    filtered = {k: v for k, v in state.items() if k.split(".")[1] in want}
+                    have = {k.split(".")[1] for k in filtered}
                     lenses["lens_text"] = tuned_lens.TunedLens({s: d for s, d in lens_dims.items() if site_key(s) in have}, cfg.lens_rank).to(dev)
-                    lenses["lens_text"].load_state_dict(state)
+                    lenses["lens_text"].load_state_dict(filtered)
             vocab = lens_target(acts, tg).shape[-1]
             name_mask, syn_mask = tuned_lens.class_vocab_masks(
                 adapter.vocab(), data["train"].names, data["train"].synonyms, vocab, dev
@@ -267,7 +283,7 @@ def run(adapter: Adapter, cfg: Config) -> Path:
                 target = lens_target(acts, tg) if lens_sites else None
                 for s in sites:
                     h, t = tokens(acts, tg, s)
-                    if sem and t["labels"] is not None and (m := t["labels"] >= 0).any():
+                    if sem and not lsq and t["labels"] is not None and (m := t["labels"] >= 0).any():
                         pred = sem.logits(s, h[m]).argmax(-1)
                         cf[s] = cf.get(s, 0) + confusion(pred, t["labels"][m], n_classes)
                     if lens is not None and s in lens_sites and s != final:
@@ -281,22 +297,43 @@ def run(adapter: Adapter, cfg: Config) -> Path:
             return (sem.heads if readout == "semantic" else lens.t)[site_key(s)]
 
         start_ep = 0
+        elapsed_prev = 0.0
         if cfg.resume and ckpt.exists():
-            state = torch.load(ckpt, map_location=dev)
+            state = torch.load(ckpt, map_location=dev, weights_only=False)
             for name, m in modules.items():
                 if m is not None:
                     m.load_state_dict(state[name])
+            if ridge and "ridge_y_mean" not in state:
+                raise ValueError(f"{ckpt} was written before ridge y_mean was saved; cannot safely --resume dense")
             for s, r in ridge.items():
-                r.W, r.xtx = state["ridge"][s], None
+                r.restore(state["ridge"][s].to(dev), state["ridge_y_mean"][s].to(dev))
+            if "rng_py" in state:
+                random.setstate(state["rng_py"])
+            if "rng_torch" in state:
+                torch.set_rng_state(state["rng_torch"].cpu())
+            if dev.type == "cuda" and state.get("rng_cuda") is not None:
+                torch.cuda.set_rng_state(state["rng_cuda"].cpu(), dev)
+            elapsed_prev = float(state.get("elapsed_s", 0.0))
             start_ep, train_loss = state["epoch"], state["train_loss"]
             best, val_hist = state["best"], state["val_hist"]
-            print(f"resumed from {ckpt} at epoch {start_ep}", flush=True)
+            print(f"resumed from {ckpt} at epoch {start_ep} (restored RNG state and ridge y_mean)", flush=True)
 
         if evo:
-            state = torch.load(Path(cfg.eval_from) / "probes.pt", map_location=dev)
-            for name, m in (("semantic", sem), ("control", ctrl), ("lens", lens)):
-                if m is not None:
-                    m.load_state_dict(state[name])
+            state = torch.load(Path(cfg.eval_from) / "probes.pt", map_location=dev, weights_only=False)
+            if do_sem and state.get("semantic"):
+                sem = load_semantic(state["semantic"], dims, n_classes, dev)
+            if cfg.control and state.get("control"):
+                ctrl = load_semantic(state["control"], dims, n_classes, dev)
+            if lens is not None and state.get("lens") is not None:
+                lens.load_state_dict(state["lens"])
+            if "text" in cfg.lens_mode and "lens_text" not in lenses:
+                if state.get("lens_text") is None:
+                    raise ValueError("lens mode 'text' needs --text-lens or a saved lens_text in probes.pt")
+                want = {site_key(s) for s in lens_dims}
+                filtered = {k: v for k, v in state["lens_text"].items() if k.split(".")[1] in want}
+                have = {k.split(".")[1] for k in filtered}
+                lenses["lens_text"] = tuned_lens.TunedLens({s: d for s, d in lens_dims.items() if site_key(s) in have}, cfg.lens_rank).to(dev)
+                lenses["lens_text"].load_state_dict(filtered)
             for s, r in ridge.items():
                 r.W, r.xtx = state["ridge"][s][None].to(dev), None  # the selected lambda's weights only
             print(f"eval only: probes from {cfg.eval_from}", flush=True)
@@ -361,9 +398,16 @@ def run(adapter: Adapter, cfg: Config) -> Path:
                         weights = {k: v.detach().cpu().clone() for k, v in probe_of(readout, s).state_dict().items()}
                         best[(readout, s)] = {"score": score, "epoch": ep + 1, "state": weights}
                 print(f"[val_at {ep + 1}] scored val in {(time.time() - t0) / 60:.1f} min", flush=True)
-            state = {name: m.state_dict() for name, m in modules.items() if m is not None}
-            extra = {"epoch": ep + 1, "train_loss": train_loss, "best": best, "val_hist": val_hist}
-            torch.save({**state, "ridge": {s: r.W for s, r in ridge.items()}, **extra}, ckpt)
+            if opt is not None and not lsq:
+                state = {name: m.state_dict() for name, m in modules.items() if m is not None}
+                extra = {
+                    "epoch": ep + 1, "train_loss": train_loss, "best": best, "val_hist": val_hist,
+                    "ridge_y_mean": {s: r.y_mean.cpu() for s, r in ridge.items()},
+                    "rng_py": random.getstate(), "rng_torch": torch.get_rng_state(),
+                    "rng_cuda": torch.cuda.get_rng_state(dev) if dev.type == "cuda" else None,
+                    "elapsed_s": elapsed_prev + (time.time() - t_start),
+                }  # fmt: skip
+                torch.save({**state, "ridge": {s: r.W for s, r in ridge.items()}, **extra}, ckpt)
         for (readout, s), b in best.items():
             probe_of(readout, s).load_state_dict(b["state"])
 
@@ -436,13 +480,15 @@ def run(adapter: Adapter, cfg: Config) -> Path:
                             st["sse_mean"] += pp * float((cell(err) ** 2).sum())
                     for lname, lmod in lenses.items() if s in lens_sites else ():
                         logp = lmod.logp(s, h, adapter.unembed)
-                        meter.add((*k, lname, "kl"), t["bin"], tuned_lens.kl_per_token(logp, target))
+                        on_img = (t["bin"] != cfg.grid**2) if stage_of(s) in spatial else torch.ones(h.shape[0], dtype=torch.bool, device=dev)
+                        if on_img.any():
+                            meter.add((*k, lname, "kl"), t["bin"][on_img], tuned_lens.kl_per_token(logp[on_img], target[on_img]))
                         mv = m & verbal[t["labels"].clamp(min=0)] if labelled else None
                         if mv is not None and mv.any():
                             # Hits are scored on tokens of verbalizable classes only. The control
                             # asks for a different (verbalizable) class at the same tokens.
                             top = logp.topk(cfg.topk, -1).indices
-                            eff = tuned_lens.effective_mask(top, name_mask, syn_mask)
+                            eff = tuned_lens.effective_mask(top[on_img] if on_img.any() else top, name_mask, syn_mask)
                             vi, yv, inst = t["bin"][mv], t["labels"][mv], t["inst"][mv]
                             off = 1 + (t["image_id"] * 2654435761 + cfg.seed) % (len(verbal_ids) - 1)
                             yc = verbal_ids[(verbal_rank[yv] + off) % len(verbal_ids)]
@@ -521,7 +567,7 @@ def run(adapter: Adapter, cfg: Config) -> Path:
         emit(split, view, site, "dense", "r2_mean", 1 - st["sse_mean"] / sst_mean)
         if sst - sst_mean > 1e-9 * sst:  # one-pixel cells have no detail
             emit(split, view, site, "dense", "r2_detail", 1 - (st["sse"] - st["sse_mean"]) / (sst - sst_mean))
-    if lsq and sem:
+    if not evo and lsq and sem:
         for site in sem.best:
             fit, lam = sem.chosen(site)
             emit("val", "none", site, "semantic", "macro_f1", sem.val_f1[site])
@@ -563,7 +609,7 @@ def run(adapter: Adapter, cfg: Config) -> Path:
         "val_at": val_hist,  # semantic: macro-F1; lens: negative KL
         "best_epoch": {r: {s: b["epoch"] for (rr, s), b in best.items() if rr == r} for r in val_hist},
         "peak_gpu_gb": round(torch.cuda.max_memory_allocated() / 2**30, 2) if dev.type == "cuda" else None,
-        "walltime_s": round(time.time() - t_start, 1),
+        "walltime_s": round(elapsed_prev + (time.time() - t_start), 1),
     }
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2))
     ckpt.unlink(missing_ok=True)

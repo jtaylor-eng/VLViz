@@ -70,7 +70,7 @@ def rasterize(segmentation, w: int, h: int) -> Tensor:
     if isinstance(segmentation, dict):
         counts = segmentation["counts"]
         if not isinstance(counts, list):
-            return torch.zeros(h, w, dtype=torch.uint8)
+            raise NotImplementedError("compressed RLE masks are not supported")
         runs = torch.tensor(counts)
         bits = torch.repeat_interleave(torch.arange(len(runs)) % 2, runs).to(torch.uint8)
         return bits.view(w, h).T.contiguous()  # RLE is column-major

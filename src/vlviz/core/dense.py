@@ -13,6 +13,7 @@ class Ridge:
         self.xtx = torch.zeros(d_in + 1, d_in + 1, dtype=torch.float64, device=device)
         self.xty = torch.zeros(d_in + 1, d_out, dtype=torch.float64, device=device)
         self.n = 0
+        self._y_mean: Tensor | None = None
         self.W: Tensor | None = None  # [L, d+1, d_out] float32 after solve()
         self.val_sse = torch.zeros(len(lambdas), dtype=torch.float64, device=device)
         self.best = 0
@@ -31,7 +32,12 @@ class Ridge:
 
     @property
     def y_mean(self) -> Tensor:
+        if self._y_mean is not None:
+            return self._y_mean
         return (self.xty[-1] / max(self.n, 1)).float()
+
+    def restore(self, W: Tensor, y_mean: Tensor) -> None:
+        self.W, self.xtx, self._y_mean = W, None, y_mean.float()
 
     def solve(self) -> None:
         """Fit one W per lambda. lambda is relative to the mean feature second moment;

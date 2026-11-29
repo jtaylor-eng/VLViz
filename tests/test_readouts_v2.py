@@ -1,10 +1,21 @@
 """CPU unit tests for the v2 readout pieces. Run: python tests/test_readouts_v2.py (or pytest)."""
 
+import json
+import tempfile
+from pathlib import Path
+from types import SimpleNamespace
+
 import torch
 
+from vlviz import plots, results
+from vlviz.adapter import Encoded, Stage, site_preset
+from vlviz.check import check
 from vlviz.core import geometry
 from vlviz.core.semantic import LogisticProbes, LstsqProbes, confusion, macro_f1
 from vlviz.data.coco import rasterize
+from vlviz.run import Config, run
+from vlviz.textlens import split_captions, textlens
+from vlviz.tokenmap import tokenmaps
 
 
 def test_mask_labels():
@@ -122,6 +133,151 @@ def test_logistic_probe():
     capped.update("s.0", xs, ys)
     capped.solve()
     assert all(f["iters"] <= 3 for f in capped.fit["s.0"])
+
+
+def test_compressed_rle_raises():
+    try:
+        rasterize({"counts": "compressed_str", "size": [4, 4]}, 4, 4)
+        raise AssertionError("expected NotImplementedError")
+    except NotImplementedError:
+        pass
+
+
+def test_site_preset():
+    clip_a = SimpleNamespace(
+        sites=[f"vit.{i}" for i in range(24)] + [f"llm.{i}" for i in range(33)],
+        lens_sites=[f"llm.{i}" for i in range(33)],
+    )
+    assert site_preset(clip_a, "14") == [
+        "vit.0", "vit.6", "vit.12", "vit.17", "vit.23",
+        "llm.0", "llm.4", "llm.8", "llm.12", "llm.16", "llm.20", "llm.24", "llm.28", "llm.32",
+    ]
+    siglip_a = SimpleNamespace(
+        sites=[f"vit.{i}" for i in range(27)] + [f"llm.{i}" for i in range(33)],
+        lens_sites=[f"llm.{i}" for i in range(33)],
+    )
+    assert site_preset(siglip_a, "14")[:5] == ["vit.0", "vit.7", "vit.13", "vit.20", "vit.26"]
+    enc_free = SimpleNamespace(
+        sites=[f"llm.{i}" for i in range(25)],
+        lens_sites=[f"llm.{i}" for i in range(25)],
+    )
+    assert site_preset(enc_free, "14") == ["llm.0", "llm.3", "llm.6", "llm.9", "llm.12", "llm.15", "llm.18", "llm.21", "llm.24"]
+
+
+def _run_end_to_end():
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).parent))
+    from fake_adapter import Fake
+
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        adapter = Fake(grid=4, d_vit=16, d_llm=24, n_vit=3, n_llm=3, device="cpu")
+        assert check(adapter), "vlviz check failed on Fake"
+
+        # 1. --resume dense R2 & RNG parity
+        cfg_full = Config(
+            out=str(td / "full"), tag="r", limit=12, epochs=2, accum=4,
+            readouts=("semantic", "dense", "lens"), lens_mode=("tuned",),
+            sites=("vit.0", "llm.0", "llm.3"), seed=0, split_seed=0,
+        )
+        p_full = run(adapter, cfg_full)
+        # Write epoch-1 checkpoint by running 1 epoch and not deleting ckpt, then resume for epoch 2.
+        cfg_1 = Config(**{**cfg_full.__dict__, "out": str(td / "res"), "epochs": 1})
+        # Run 1 epoch; manually keep ckpt by invoking a 2-epoch run interrupted? Simpler: save ckpt before unlink by running 1 epoch with a monkeypatch on Path.unlink.
+        orig_unlink = Path.unlink
+        saved_ckpt = td / "saved_ckpt.pt"
+
+        def intercept_unlink(self, *a, **kw):
+            if self.name == "ckpt.pt" and self.exists():
+                saved_ckpt.write_bytes(self.read_bytes())
+            return orig_unlink(self, *a, **kw)
+
+        Path.unlink = intercept_unlink
+        try:
+            p_res = run(adapter, cfg_1)
+        finally:
+            Path.unlink = orig_unlink
+        (p_res / "ckpt.pt").write_bytes(saved_ckpt.read_bytes())
+        cfg_2 = Config(**{**cfg_full.__dict__, "out": str(td / "res"), "epochs": 2, "resume": True})
+        p_res = run(adapter, cfg_2)
+
+        def agg_map(csv_path):
+            return {
+                (r["split"], r["view"], r["site"], r["readout"], r["metric"]): r["value"]
+                for r in results.read(csv_path) if r["token_idx"] == -1
+            }
+
+        m_full, m_res = agg_map(p_full / "metrics.csv"), agg_map(p_res / "metrics.csv")
+        assert set(m_full) == set(m_res)
+        for k in m_full:
+            if k[3] == "dense":
+                assert abs(m_full[k] - m_res[k]) < 1e-6, (k, m_full[k], m_res[k])
+        m_dense_r2_diff = max(abs(m_full[k] - m_res[k]) for k in m_full if k[3] == "dense" and k[4] == "r2")
+        assert m_dense_r2_diff < 1e-6, m_dense_r2_diff
+
+        # 2. Disjoint captions_train2017.json + textlens + subset-site loading + v2 rescore/curves/tokenmap/views
+        cap_json = td / "captions_train2017.json"
+        anns = [{"image_id": 9_000_000 + i, "caption": f"a person and a car on table {i}"} for i in range(40)]
+        cap_json.write_text(json.dumps({"annotations": anns}))
+        tr_caps, used_path = split_captions("train", 0, None, limit=10, path=str(cap_json))
+        assert used_path == cap_json and len(tr_caps) == 10
+        textlens(
+            adapter, out_dir=str(td / "v2"), tag="tl", lrs=(1e-3,), epochs=1, batch=4,
+            limit=10, captions=str(cap_json), wd=1e-2,
+        )
+        lens_pt = td / "v2" / "fake" / "baseline" / "tl" / "lens.pt"
+        assert lens_pt.is_file()
+
+        # Run v2 on a SUBSET of sites (llm.1, llm.2 omitted from run even though lens.pt has them!)
+        cfg_v2 = Config(
+            out=str(td / "v2"), tag="s0", limit=12, split_seed=0,
+            sites=("vit.0", "llm.0", "llm.3"), readouts=("semantic", "dense", "lens"),
+            labels="mask", background="exclude", semantic_solver="logistic", l2s=(1e-1, 1e-2), lbfgs_iters=30,
+            lens_mode=("logit", "text"), text_lens_tag="tl", views=("none", "hflip", "rot180"),
+        )
+        p_v2 = run(adapter, cfg_v2)
+        assert not (p_v2 / "ckpt.pt").exists()
+        v2_rows = results.read(p_v2 / "metrics.csv")
+        assert {"none", "hflip", "rot180"} <= {r["view"] for r in v2_rows if r["split"] == "test"}
+
+        # vlviz rescore on v2 probes.pt
+        cfg_rs = Config(**{**cfg_v2.__dict__, "tag": "rs_s0", "eval_from": str(p_v2), "views": ("none",)})
+        p_rs = run(adapter, cfg_rs)
+        m_v2 = {k: v for k, v in agg_map(p_v2 / "metrics.csv").items() if k[0] == "test" and k[1] == "none"}
+        m_rs = {k: v for k, v in agg_map(p_rs / "metrics.csv").items() if k[0] == "test" and k[1] == "none"}
+        for k in ("macro_f1", "within_acc", "r2_mean", "r2_detail"):
+            for site in ("vit.0", "llm.0", "llm.3"):
+                ro = "dense" if k.startswith("r2") else "semantic"
+                key = ("test", "none", site, ro, k)
+                if key in m_v2:
+                    assert abs(m_v2[key] - m_rs[key]) < 1e-5, (key, m_v2[key], m_rs[key])
+
+        # vlviz curves + tokenmap on v2 outputs
+        plots.depth_curves([p_v2 / "metrics.csv"], td / "curves.png")
+        assert (td / "curves.png").is_file()
+        tokenmaps(adapter, p_v2, td / "tm", images=(0,), depths=(1.0,))
+        assert list((td / "tm").glob("tokens_*.png"))
+
+        # 3. Deterministic nominal_patch_size & padding-free lens KL
+        class PaddedFake(Fake):
+            def encode(self, img):
+                enc = super().encode(img)
+                w, h = img.size
+                # Letterbox-like region that varies with aspect ratio and pushes some cells outside [0,1]
+                r = max(w, h)
+                x0, y0 = -(r - w) / (2 * w), -(r - h) / (2 * h)
+                boxes = geometry.grid_boxes(self.grid, self.grid, (x0, y0, 1 - x0, 1 - y0))
+                return Encoded(enc.inputs, {k: Stage(v.pos, boxes) for k, v in enc.stages.items()})
+
+        pa = PaddedFake(grid=4, d_vit=16, d_llm=24, n_vit=2, n_llm=2, device="cpu")
+        p0 = geometry.nominal_patch_size(pa, 224)
+        p1 = geometry.nominal_patch_size(pa, 224)
+        assert p0 == p1 == {"vit": 56, "llm": 56}, p0
+
+
+def test_end_to_end():
+    _run_end_to_end()
 
 
 if __name__ == "__main__":

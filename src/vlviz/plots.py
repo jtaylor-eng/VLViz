@@ -39,19 +39,61 @@ def depth_curves(csv_paths, out: str | Path, split: str = "test", view: str = "n
         raise ValueError(f"{len(series)} series > {len(SERIES)} palette slots; plot fewer runs per figure")
     color = dict(zip(series, SERIES))
 
-    fig, axes = plt.subplots(1, len(HEADLINE), figsize=(4.2 * len(HEADLINE), 3.4), facecolor=SURFACE)
-    for ax, (readout, metric, title) in zip(axes, HEADLINE):
-        _style(ax, title)
-        ax.set_xlabel("normalized depth  ℓ / L", fontsize=8, color=MUTED)
-        ax.set_xlim(-0.02, 1.02)
-        for key in series:
-            pts = sorted(
-                (r["depth_norm"], r["value"])
-                for r in rows
-                if (r["model"], r["condition"], r["tag"], r["stage"]) == key and r["readout"] == readout and r["metric"] == metric
-            )
-            if pts:
-                ax.plot(*zip(*pts), color=color[key], linewidth=2, marker="o", markersize=3, label=" · ".join(filter(None, key)))
+    has_v1_lens = any(r["readout"] == "lens" and r["metric"] == "topk_hit" for r in rows)
+    is_v2 = not has_v1_lens and any(
+        (r["readout"], r["metric"]) in {("dense", "r2_mean"), ("lens_logit", "topk_hit"), ("lens_text", "topk_hit"), ("semantic", "within_acc")}
+        for r in rows
+    )
+
+    if is_v2:
+        panels = [
+            ("margin", "Semantic: within − major"),
+            (("dense", "r2_mean"), "Dense: R² mean"),
+            (("dense", "r2_detail"), "Dense: R² detail"),
+            ("v2_lens", "Verbalize: logit (solid) / text (dash)"),
+        ]
+        fig, axes = plt.subplots(1, len(panels), figsize=(3.8 * len(panels), 3.4), facecolor=SURFACE)
+        for ax, (spec, title) in zip(axes, panels):
+            _style(ax, title)
+            ax.set_xlabel("normalized depth  ℓ / L", fontsize=8, color=MUTED)
+            ax.set_xlim(-0.02, 1.02)
+            for key in series:
+                krows = [r for r in rows if (r["model"], r["condition"], r["tag"], r["stage"]) == key]
+                label = " · ".join(filter(None, key))
+                if spec == "margin":
+                    wa = {r["depth_norm"]: r["value"] for r in krows if (r["readout"], r["metric"]) == ("semantic", "within_acc")}
+                    wm = {r["depth_norm"]: r["value"] for r in krows if (r["readout"], r["metric"]) == ("semantic", "within_major")}
+                    pts = sorted((d, wa[d] - wm[d]) for d in wa if d in wm)
+                    if not pts:
+                        pts = sorted((r["depth_norm"], r["value"]) for r in krows if (r["readout"], r["metric"]) == ("semantic", "macro_f1"))
+                    if pts:
+                        ax.plot(*zip(*pts), color=color[key], linewidth=2, marker="o", markersize=3, label=label)
+                elif spec == "v2_lens":
+                    pts_l = sorted((r["depth_norm"], r["value"]) for r in krows if (r["readout"], r["metric"]) == ("lens_logit", "topk_hit"))
+                    pts_t = sorted((r["depth_norm"], r["value"]) for r in krows if (r["readout"], r["metric"]) == ("lens_text", "topk_hit"))
+                    if pts_l:
+                        ax.plot(*zip(*pts_l), color=color[key], linewidth=2, marker="o", markersize=3, label=label)
+                    if pts_t:
+                        ax.plot(*zip(*pts_t), color=color[key], linewidth=1.6, linestyle="--", marker="s", markersize=2.5, label=None if pts_l else label)
+                else:
+                    readout, metric = spec
+                    pts = sorted((r["depth_norm"], r["value"]) for r in krows if (r["readout"], r["metric"]) == (readout, metric))
+                    if pts:
+                        ax.plot(*zip(*pts), color=color[key], linewidth=2, marker="o", markersize=3, label=label)
+    else:
+        fig, axes = plt.subplots(1, len(HEADLINE), figsize=(4.2 * len(HEADLINE), 3.4), facecolor=SURFACE)
+        for ax, (readout, metric, title) in zip(axes, HEADLINE):
+            _style(ax, title)
+            ax.set_xlabel("normalized depth  ℓ / L", fontsize=8, color=MUTED)
+            ax.set_xlim(-0.02, 1.02)
+            for key in series:
+                pts = sorted(
+                    (r["depth_norm"], r["value"])
+                    for r in rows
+                    if (r["model"], r["condition"], r["tag"], r["stage"]) == key and r["readout"] == readout and r["metric"] == metric
+                )
+                if pts:
+                    ax.plot(*zip(*pts), color=color[key], linewidth=2, marker="o", markersize=3, label=" · ".join(filter(None, key)))
     handles, labels = axes[0].get_legend_handles_labels()
     if not handles:  # e.g. only dense was run
         handles, labels = next((a.get_legend_handles_labels() for a in axes if a.lines), ([], []))
@@ -91,14 +133,19 @@ def token_heatmaps(
 
     cells = defaultdict(lambda: defaultdict(dict))  # row key -> site -> {token_idx: value}
     depth = defaultdict(dict)  # row key -> site -> depth_norm
-    for r in results.read(*csv_paths):
+    rows = results.read(*csv_paths)
+    # Stages feeding the unembedding (lens rows) are the language model: draw them below the
+    # encoder stages of the same run, whatever order the CSV lists them in.
+    lens_stages = {(r["model"], r["condition"], r["tag"], r["stage"]) for r in rows if r["readout"].startswith("lens")}
+    for r in rows:
         if (r["readout"], r["metric"], r["view"], r["split"]) == (readout, metric, view, "test") and r["token_idx"] >= 0:
             key = (r["model"], r["condition"], r["tag"], r["stage"])
             cells[key][r["site"]][r["token_idx"]] = r["value"]
             depth[key][r["site"]] = r["depth_norm"]
     if not cells:
         raise ValueError(f"no per-token rows for {readout}/{metric} view={view}")
-    keys = list(cells)  # file order: stages appear in model order
+    first = {k: i for i, k in enumerate(cells)}
+    keys = sorted(cells, key=lambda k: (k[:3], k in lens_stages, first[k]))  # run, then encoder before LLM
     chosen = {k: nearest_sites(depth[k], depths) for k in keys}
     vals = [v for k in keys if scale_stage in (None, k[3]) for s in chosen[k] for v in cells[k][s].values()]
     if not vals:

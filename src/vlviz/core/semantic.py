@@ -194,6 +194,25 @@ class LogisticProbes:
         return {s: {"W": self.weight(s).cpu(), "l2": self.chosen(s)[1], "fit": self.fit[s], "val_f1": self.val_scores.get(s, [])} for s in self.best}
 
 
+class SavedProbes:
+    """Eval-only wrapper for LogisticProbes / LstsqProbes weights loaded from probes.pt."""
+
+    def __init__(self, weights: dict[str, Tensor], device):
+        self.W = {s: w.to(device).float() for s, w in weights.items()}
+
+    def logits(self, site: str, h: Tensor) -> Tensor:
+        return Ridge._bias(LstsqProbes._x(h), torch.float32) @ self.W[site]
+
+
+def load_semantic(state: dict, dims: dict[str, int], n_classes: int, device):
+    """Load any saved semantic probe state (LinearProbes, LogisticProbes, or LstsqProbes)."""
+    if any(k.startswith("heads.") for k in state):
+        p = LinearProbes(dims, n_classes).to(device)
+        p.load_state_dict(state)
+        return p
+    return SavedProbes({s: v["W"] for s, v in state.items()}, device)
+
+
 def confusion(pred: Tensor, target: Tensor, n_classes: int) -> Tensor:
     """[C, C] counts, rows = target, cols = prediction."""
     return torch.bincount(target * n_classes + pred, minlength=n_classes**2).view(n_classes, n_classes)

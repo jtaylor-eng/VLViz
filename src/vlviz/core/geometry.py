@@ -115,6 +115,15 @@ def patch_size(cells: Tensor, res: int) -> int:
     return max(1, round(float(side) * res))
 
 
+def nominal_patch_size(adapter, res: int) -> dict[str, int]:
+    """Deterministic target patch size per spatial stage from a square dummy image,
+    so dense targets never drift with split_seed or data['train'][0]'s aspect ratio."""
+    from PIL import Image
+
+    enc = adapter.encode(Image.new("RGB", (512, 512)))
+    return {name: patch_size(st.boxes.float(), res) for name, st in enc.stages.items() if st.boxes is not None}
+
+
 def grid_bins(cells: Tensor, grid: int) -> Tensor:
     """[N] long: row * grid + col of the image grid cell holding each token's centre.
     Tokens centred outside the image (padding) get grid * grid."""

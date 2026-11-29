@@ -180,7 +180,7 @@ def make(model_id="clip-224px+7b", dtype="bfloat16", device="cuda", prompt="Desc
 
     vit, size, mean, std = build_vit(cfg["vision_backbone_id"])
     vision_from = "timm pretrained"
-    if "vision_backbone" in state:
+    if state.get("vision_backbone"):
         vit.load_state_dict({k.removeprefix("featurizer."): v for k, v in state["vision_backbone"].items()}, strict=True)
         vision_from = "checkpoint"
     llm, tokenizer = build_llm(LLM[cfg["llm_backbone_id"]], cfg.get("llm_max_length", 2048))

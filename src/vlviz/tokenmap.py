@@ -11,7 +11,8 @@ import torch
 
 from vlviz.adapter import Adapter, stage_of
 from vlviz.core import geometry, tuned_lens
-from vlviz.core.semantic import LinearProbes
+from vlviz.core.semantic import key as site_key
+from vlviz.core.semantic import load_semantic
 from vlviz.data.coco import Coco
 from vlviz.hooks import capture
 from vlviz.plots import INK, MUTED, RED_GREEN, SURFACE, nearest_sites
@@ -31,20 +32,36 @@ def tokenmaps(adapter: Adapter, run_dir, out, images=(0, 1), depths=(0.5, 1.0), 
     out.mkdir(parents=True, exist_ok=True)
     manifest = json.loads((run_dir / "manifest.json").read_text())
     cfg, dims, dev = manifest["config"], manifest["site_dims"], adapter.device
-    state = torch.load(run_dir / "probes.pt", map_location=dev)
-    data = Coco("test", cfg.get("split_seed", cfg["seed"]), data_root or cfg.get("data_root"))
+    state = torch.load(run_dir / "probes.pt", map_location=dev, weights_only=False)
+    by_mask = cfg.get("labels", "box") == "mask"
+    data = Coco("test", cfg.get("split_seed", cfg["seed"]), data_root or cfg.get("data_root"), masks=by_mask)
     names = data.names
+    background = len(names) if by_mask and cfg.get("background") == "class" else None
+    n_classes = len(names) + (1 if background is not None else 0)
 
     sem = lens = None
+    lens_label = "tuned lens"
     if state.get("semantic"):
-        sem = LinearProbes(dims, len(names)).to(dev)
-        sem.load_state_dict(state["semantic"])
+        sem = load_semantic(state["semantic"], dims, n_classes, dev)
     lens_sites = [s for s in adapter.lens_sites if s in dims]
     final = adapter.lens_sites[-1] if lens_sites else None
-    if state.get("lens") is not None and lens_sites:
-        lens = tuned_lens.TunedLens({s: dims[s] for s in lens_sites if s != final}, cfg["lens_rank"]).to(dev)
-        lens.load_state_dict(state["lens"])
-        vocab = adapter.vocab()
+    if lens_sites:
+        lens_dims = {s: dims[s] for s in lens_sites if s != final}
+        if state.get("lens") is not None:
+            lens = tuned_lens.TunedLens(lens_dims, cfg.get("lens_rank")).to(dev)
+            lens.load_state_dict(state["lens"])
+        elif state.get("lens_text") is not None:
+            want = {site_key(s) for s in lens_dims}
+            filtered = {k: v for k, v in state["lens_text"].items() if k.split(".")[1] in want}
+            have = {k.split(".")[1] for k in filtered}
+            lens = tuned_lens.TunedLens({s: d for s, d in lens_dims.items() if site_key(s) in have}, cfg.get("lens_rank")).to(dev)
+            lens.load_state_dict(filtered)
+            lens_label = "text lens"
+        elif "logit" in cfg.get("lens_mode", ()):
+            lens = tuned_lens.TunedLens({}).to(dev)
+            lens_label = "logit lens"
+        if lens is not None:
+            vocab = adapter.vocab()
 
     stage = stage or (stage_of(final) if final else stage_of(manifest["sites"][0]))
     peers = [s for s in adapter.sites if stage_of(s) == stage]
@@ -59,26 +76,33 @@ def tokenmaps(adapter: Adapter, run_dir, out, images=(0, 1), depths=(0.5, 1.0), 
         enc = adapter.encode(sample.image)
         st = enc.stages[stage]
         cells = st.boxes.float().to(dev)
-        labels, _ = geometry.box_labels(cells, sample.boxes.to(dev), sample.classes.to(dev))
+        if by_mask:
+            crowd = None if sample.crowd is None else sample.crowd.to(dev)
+            labels, _ = geometry.mask_labels(cells, sample.masks.to(dev), sample.classes.to(dev), background, crowd)
+        else:
+            labels, _ = geometry.box_labels(cells, sample.boxes.to(dev), sample.classes.to(dev))
         with capture(taps) as acts:
             adapter.forward(enc)
         w, h_img = sample.image.size
+        disp_names = [*names, "bg"] if background is not None else names
         for site in chosen:
             h = acts[site].flatten(0, -2)[st.pos.to(dev)]
             panels = []  # (title, text per token, p(true) per token or None)
             if sem:
                 prob = sem.logits(site, h).softmax(-1)
                 p_true = prob.gather(1, labels.clamp(min=0)[:, None]).squeeze(1)
-                panels.append(("semantic probe: top-1 class", [names[i] for i in prob.argmax(-1).tolist()], p_true))
+                panels.append(("semantic probe: top-1 class", [disp_names[i] for i in prob.argmax(-1).tolist()], p_true))
             if lens and site in lens_sites:
                 logp = lens.logp(site, h, adapter.unembed)
                 name_mask, syn_mask = tuned_lens.class_vocab_masks(vocab, names, data.synonyms, logp.shape[-1], dev)
+                if background is not None:
+                    name_mask, syn_mask = (torch.cat([m, torch.zeros_like(m[:1])]) for m in (name_mask, syn_mask))
                 eff = tuned_lens.effective_mask(logp.topk(cfg["topk"], -1).indices, name_mask, syn_mask)
                 p_true = (logp.exp() * eff[labels.clamp(min=0)]).sum(-1)
                 # classes with no matching vocab token cannot be scored: leave them untinted
                 p_true[~(name_mask | syn_mask).any(1)[labels.clamp(min=0)]] = float("nan")
                 words = [vocab[i].strip() if i < len(vocab) else "?" for i in logp.argmax(-1).tolist()]
-                panels.append(("tuned lens: top-1 token", words, p_true))
+                panels.append((f"{lens_label}: top-1 token", words, p_true))
             if not panels:
                 continue
             fig, axes = plt.subplots(1, len(panels), figsize=(9.2 * len(panels), 9.2 * h_img / w + 0.9), facecolor=SURFACE, squeeze=False, layout="constrained")

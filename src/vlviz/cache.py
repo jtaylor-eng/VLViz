@@ -27,7 +27,7 @@ from vlviz.data.transforms import MASK_VIEWS, canonical
 from vlviz.hooks import capture
 
 
-def cache(adapter: Adapter, out: str, sites: tuple[str, ...], split_seed: int = 0, limit: int | None = None, res: int = 224, data_root: str | None = None) -> Path:
+def cache(adapter: Adapter, out: str, sites: tuple[str, ...], split_seed: int = 0, limit: int | None = None, res: int = 224, data_root: str | None = None, patch: int | None = None) -> Path:
     if unknown := set(sites) - set(adapter.sites):
         raise ValueError(f"unknown sites: {sorted(unknown)}")
     dev = adapter.device
@@ -36,7 +36,7 @@ def cache(adapter: Adapter, out: str, sites: tuple[str, ...], split_seed: int = 
     out.mkdir(parents=True, exist_ok=True)
     taps = {s: adapter.tap(s) for s in sites}
     stages = sorted({stage_of(s) for s in sites})
-    patches: dict[str, int] = {}
+    patches: dict[str, int] = {st: patch for st in stages} if patch is not None else geometry.nominal_patch_size(adapter, res)
     dims: dict[str, int] = {}
     max_abs = {s: 0.0 for s in sites}
     n_images, names = {}, None

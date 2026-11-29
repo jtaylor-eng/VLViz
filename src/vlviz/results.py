@@ -1,6 +1,7 @@
 """Long-format results table: one row per (run, site, readout, metric[, token])."""
 
 import csv
+import sys
 from pathlib import Path
 
 COLUMNS = [
@@ -64,6 +65,14 @@ def select(csv_paths, out: str | Path) -> dict:
         elif r["readout"] in ("dense", "lens_logit", "lens_text"):
             score.setdefault(key, {}).setdefault(r["tag"], 0.0)
     chosen = {key: max(tags, key=tags.get) for key, tags in score.items()}  # ties: first run listed
+    # Warn if multiple tags supply dense test r2 for the same (model, condition, site) with differing values.
+    dense_r2: dict[tuple, dict[str, float]] = {}
+    for r in rows:
+        if r["split"] == "test" and r["token_idx"] == -1 and r["readout"] == "dense" and r["metric"] == "r2":
+            dense_r2.setdefault((r["model"], r["condition"], r["site"]), {})[r["tag"]] = r["value"]
+    for key, by_tag in dense_r2.items():
+        if len(by_tag) > 1 and max(by_tag.values()) - min(by_tag.values()) > 1e-3:
+            print(f"WARNING vlviz select: conflicting dense r2 across tags for {key}: {by_tag} (keeping first-listed)", file=sys.stderr)
     kept = []
     for r in rows:
         if chosen.get((r["model"], r["condition"], r["site"], GROUP[r["readout"]])) == r["tag"]:

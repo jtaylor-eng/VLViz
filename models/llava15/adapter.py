@@ -60,7 +60,7 @@ class Llava15:
         return Encoded({"input_ids": t.input_ids, "attention_mask": t.attention_mask}, {"llm": Stage(keep.flatten().nonzero().squeeze(1), None)})
 
     def forward(self, enc):
-        self.model(**enc.inputs)
+        self.model(**enc.inputs, use_cache=False)
 
     def tap(self, site):
         stage, i = site.split(".")

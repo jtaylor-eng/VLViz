@@ -30,6 +30,30 @@ def stage_of(site: str) -> str:
     return site.split(".")[0]
 
 
+def site_preset(adapter: "Adapter", preset: str) -> list[str]:
+    """Resolve a named site subset for any adapter without hardcoding layer counts.
+    - 'all': every site in adapter.sites.
+    - '14': 5 evenly spaced depths (0/25/50/75/100%) per non-lens stage and 9 evenly spaced
+      depths (0/12.5/.../100%) for the lens stage (matches Axis 1's 14-site subset exactly)."""
+    if preset == "all":
+        return list(adapter.sites)
+    if preset != "14":
+        raise ValueError(f"unknown site_preset {preset!r} (expected 'all' or '14')")
+    lens_set = set(adapter.lens_sites)
+    by_stage: dict[str, list[str]] = {}
+    for s in adapter.sites:
+        by_stage.setdefault(stage_of(s), []).append(s)
+    chosen: list[str] = []
+    for peers in by_stage.values():
+        fracs = [i / 8 for i in range(9)] if any(s in lens_set for s in peers) else [0.0, 0.25, 0.5, 0.75, 1.0]
+        n = len(peers)
+        for d in fracs:
+            s = peers[int(d * (n - 1) + 0.5)] if n > 1 else peers[0]
+            if s not in chosen:
+                chosen.append(s)
+    return chosen
+
+
 class Adapter(Protocol):
     name: str
     model: nn.Module  # frozen by the runner

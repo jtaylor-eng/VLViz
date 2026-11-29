@@ -29,7 +29,7 @@ def main() -> None:
     r.add_argument("--adapter", required=True, help="path/to/adapter.py:factory")
     r.add_argument("--arg", action="append", default=[], metavar="K=V", help="factory kwarg (repeatable)")
     kinds = {
-        "readouts": _csv(str), "sites": _csv(str), "views": _csv(str), "lambdas": _csv(float), "val_at": _csv(int),
+        "readouts": _csv(str), "sites": _csv(str), "site_preset": str, "views": _csv(str), "lambdas": _csv(float), "val_at": _csv(int),
         "lens_mode": _csv(str), "l2s": _csv(float),
         "limit": int, "train_limit": int, "patch": int, "lens_rank": int, "data_root": str,
     }  # fmt: skip
@@ -59,20 +59,25 @@ def main() -> None:
     ca.add_argument("--split-seed", type=int, default=0)
     ca.add_argument("--limit", type=int, help="cap images per split (smoke)")
     ca.add_argument("--res", type=int, default=224)
+    ca.add_argument("--patch", type=int, help="target pixels per token side; default: nominal from square image")
     ca.add_argument("--data-root")
 
-    tl = sub.add_parser("textlens", help="train tuned-lens translators on text (captions of the train-split images), for --lens-mode text")
+    tl = sub.add_parser("textlens", help="train tuned-lens translators on text (COCO train2017 captions by default), for --lens-mode text")
     tl.add_argument("--adapter", required=True, help="path/to/adapter.py:factory")
     tl.add_argument("--arg", action="append", default=[], metavar="K=V", help="factory kwarg (repeatable)")
-    tl.add_argument("--out", required=True, help="output file (state dict); a .json with the val KL goes next to it")
-    tl.add_argument("--sites", type=_csv(str), help="lens sites to train a translator for; default: all but the final one")
-    tl.add_argument("--lrs", type=_csv(float), default=(1e-4, 3e-4, 1e-3), help="one translator set per rate, best per site on val captions")
+    tl.add_argument("--out", help="output file (state dict); a .json with the val KL goes next to it")
+    tl.add_argument("--out-dir", help="runs root (writes <out-dir>/<adapter.name>/baseline/<tag>/lens.pt when --out is omitted)")
+    tl.add_argument("--tag", default="", help="run tag paired with --out-dir")
+    tl.add_argument("--sites", type=_csv(str), help="lens sites to train a translator for; default: all (or --site-preset)")
+    tl.add_argument("--site-preset", help="named site subset ('14' or 'all') when --sites is omitted")
+    tl.add_argument("--lrs", type=_csv(float), default=(1e-4, 3e-4, 1e-3, 3e-3), help="one translator set per rate, best per site on val captions")
+    tl.add_argument("--wd", type=float, default=0.0, help="AdamW weight decay on translators")
     tl.add_argument("--epochs", type=int, default=8)
     tl.add_argument("--batch", type=int, default=32, help="captions per step")
     tl.add_argument("--split-seed", type=int, default=0)
     tl.add_argument("--limit", type=int, help="cap images per split (smoke)")
     tl.add_argument("--data-root")
-    tl.add_argument("--captions", help="captions json; default <data root>/annotations/captions_val2017.json")
+    tl.add_argument("--captions", help="captions json; default captions_train2017.json if present, else captions_val2017.json")
 
     k = sub.add_parser("check", help="acceptance test for an adapter (no dataset needed)")
     k.add_argument("--adapter", required=True, help="path/to/adapter.py:factory")
@@ -137,11 +142,15 @@ def main() -> None:
     elif a.cmd == "cache":
         from vlviz.cache import cache
 
-        cache(_load_factory(a.adapter)(**dict(kv.split("=", 1) for kv in a.arg)), a.out, a.sites, a.split_seed, a.limit, a.res, a.data_root)
+        cache(_load_factory(a.adapter)(**dict(kv.split("=", 1) for kv in a.arg)), a.out, a.sites, a.split_seed, a.limit, a.res, a.data_root, a.patch)
     elif a.cmd == "textlens":
         from vlviz.textlens import textlens
 
-        textlens(_load_factory(a.adapter)(**dict(kv.split("=", 1) for kv in a.arg)), a.out, a.sites, a.lrs, a.epochs, a.batch, a.split_seed, a.limit, a.data_root, a.captions)
+        textlens(
+            _load_factory(a.adapter)(**dict(kv.split("=", 1) for kv in a.arg)),
+            a.out, a.sites, a.lrs, a.epochs, a.batch, a.split_seed, a.limit, a.data_root, a.captions,
+            wd=a.wd, preset=a.site_preset, out_dir=a.out_dir, tag=a.tag,
+        )
     elif a.cmd == "check":
         from vlviz.check import check
 
