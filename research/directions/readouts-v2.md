@@ -45,13 +45,13 @@ jobs_archived:
 - 8614612
 - 8614626
 - 8614627
-last_wake: '2026-11-16T07:49:50-05:00'
+last_wake: '2026-11-16T07:40:01-05:00'
 next_id: 10
 model: claude-fable-5-2
 effort: high
 max_turns: 200
 timeout_minutes: 90
-wakes: 10
+wakes: 11
 ---
 # Do the VLViz readouts measure local perceptual information once label noise, context, low-frequency colour and lens self-reference are controlled?
 
