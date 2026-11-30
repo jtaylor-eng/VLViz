@@ -8,7 +8,7 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 15
-spent_gpu_hours: 0.2
+spent_gpu_hours: 1.88
 max_jobs_in_flight: 4
 jobs:
 - 8812111
