@@ -289,5 +289,55 @@ def test_check_and_deepstack_identities():
     print("ALL QWEN3VL ADAPTER UNIT TESTS PASSED")
 
 
+def test_compute_ds_means():
+    import json
+    from types import SimpleNamespace
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from compute_ds_means import compute_ds_means  # noqa: E402
+
+    adapter = _make_tiny_adapter()
+    adapter.model.to(torch.bfloat16)
+    g = torch.Generator().manual_seed(123)
+    imgs = [
+        Image.fromarray(torch.randint(0, 256, shape, generator=g, dtype=torch.uint8).numpy())
+        for shape in [(128, 192, 3), (192, 128, 3), (160, 160, 3), (128, 160, 3)]
+    ]
+    dataset = [SimpleNamespace(image=im) for im in imgs]
+
+    # Reference brute-force full-forward mean
+    taps = {f"ds.{k}": adapter.tap(f"ds.{k}") for k in range(3)}
+    ref = {f"ds.{k}": [] for k in range(3)}
+    for item in dataset:
+        enc = adapter.encode(item.image)
+        with torch.no_grad(), capture(taps) as acts:
+            adapter.forward(enc)
+        for k in range(3):
+            ref[f"ds.{k}"].append(acts[f"ds.{k}"].flatten(0, -2)[enc.stages["ds"].pos].double())
+    ref_means = {k: torch.cat(v, 0).mean(0).float() for k, v in ref.items()}
+
+    with tempfile.TemporaryDirectory() as tmp:
+        out_dir = Path(tmp) / "means_out"
+        meta = compute_ds_means(adapter, out_dir, split_seed=0, norm_samples=2, dataset=dataset)
+        assert meta["used_visual_only"] is True
+        assert meta["visual_vs_forward_max_abs_diff"] < 1e-6
+        assert meta["n_images"] == 4
+        assert meta["norm_samples"] == 2
+        saved = torch.load(out_dir / "ds_means.pt", map_location="cpu", weights_only=True)
+        for k in range(3):
+            s = f"ds.{k}"
+            assert torch.allclose(saved[s], ref_means[s], atol=1e-5), f"{s} mean mismatch"
+            assert "ds_to_pre_norm_ratio_mean" in meta["sites"][s]
+            assert "cos_ds_pre_mean" in meta["sites"][s]
+        loaded_list = _load_means(str(out_dir / "ds_means.pt"), 3)
+        adapter_m = _make_tiny_adapter(ds_means=loaded_list)
+        assert set(adapter_m.conditions) >= {"mean_ds0", "mean_ds1", "mean_ds2", "mean_ds_all"}
+        assert check(adapter_m), "vlviz check failed with computed ds_means.pt"
+        parsed = json.loads((out_dir / "ds_means.json").read_text())
+        assert parsed["n_images"] == 4
+    print("ALL COMPUTE_DS_MEANS UNIT TESTS PASSED")
+
+
 if __name__ == "__main__":
     test_check_and_deepstack_identities()
+    test_compute_ds_means()
