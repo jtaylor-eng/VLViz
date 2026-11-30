@@ -8,12 +8,20 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 15
-spent_gpu_hours: 0
+spent_gpu_hours: 0.47
 max_jobs_in_flight: 4
-jobs: [8811155, 8811156, 8811157, 8811158]
-jobs_archived: []
-last_wake: "2026-11-29T18:41:00"
-next_id: 2
+jobs:
+- 8811976
+- 8811977
+- 8811978
+- 8811979
+jobs_archived:
+- 8811155
+- 8811156
+- 8811157
+- 8811158
+last_wake: '2026-11-29T20:54:00'
+next_id: 3
 backend: null
 model: null
 effort: null
@@ -51,3 +59,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-11-29  created dormant from finalized v2 main (4271a3b)
 2026-11-29 17:28  resumed: by user
 2026-11-29 18:41  e001 submitted 8811155 8811156 8811157 8811158 (adapters + weight diff + captioning + LIMIT=300 smokes)
+2026-11-29 20:54  e001 done (visual frozen 0.0 diff, lm_head rel_l2=1.03, smoke delta_llm32_r2_mean=+0.0607, hd_logit_peak=0.0025); e002 submitted 8811976 8811977 8811978 8811979
