@@ -10,7 +10,11 @@ wake: on_jobs
 budget_gpu_hours: 25
 spent_gpu_hours: 0.55
 max_jobs_in_flight: 4
-jobs: []
+jobs:
+- '8811943'
+- '8811944'
+- '8811945'
+- '8811946'
 jobs_archived:
 - '8810056'
 - '8810057'
@@ -20,8 +24,8 @@ jobs_archived:
 - '8810428'
 - '8810429'
 - '8810430'
-last_wake: '2026-11-29T18:29:00'
-next_id: 2
+last_wake: '2026-11-29T20:46:00'
+next_id: 3
 backend: null
 model: null
 effort: null
@@ -60,3 +64,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-11-29  created dormant from finalized v2 main (4271a3b)
 2026-11-29 17:27  resumed: by user
 2026-11-29 18:29  e001 submitted 8810427,8810428,8810429,8810430 (checks 8810056,8810057 OK; sanity 8810090,8810222 4/4 captions OK)
+2026-11-29 20:46  e001 done (smokes OK, mini 7.82/mono 2.26 img/s, 8.5/10.1 GB GPU, 0.55 GPU-h); e002 submitted 8811943,8811944,8811945,8811946
