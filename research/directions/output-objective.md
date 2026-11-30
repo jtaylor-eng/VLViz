@@ -5,16 +5,12 @@ title: Does pixel-space generation training (HiDream-O1-Image-8B vs Qwen3-VL-8B)
 project: vlviz
 type: direction
 cluster: ascend
-status: active
+status: paused
 wake: on_jobs
 budget_gpu_hours: 15
-spent_gpu_hours: 2.6
+spent_gpu_hours: 4.97
 max_jobs_in_flight: 4
-jobs:
-- 8812562
-- 8812563
-- 8812564
-- 8812565
+jobs: []
 jobs_archived:
 - 8811155
 - 8811156
@@ -24,8 +20,12 @@ jobs_archived:
 - 8811977
 - 8811978
 - 8811979
-last_wake: '2026-11-29T22:41:00'
-next_id: 4
+- 8812562
+- 8812563
+- 8812564
+- 8812565
+last_wake: '2026-11-30T01:25:00'
+next_id: 5
 backend: null
 model: null
 effort: null
@@ -65,3 +65,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-11-29 18:41  e001 submitted 8811155 8811156 8811157 8811158 (adapters + weight diff + captioning + LIMIT=300 smokes)
 2026-11-29 20:54  e001 done (visual frozen 0.0 diff, lm_head rel_l2=1.03, smoke delta_llm32_r2_mean=+0.0607, hd_logit_peak=0.0025); e002 submitted 8811976 8811977 8811978 8811979
 2026-11-29 22:41  e002 done (full v2 s0: delta_llm32_r2_mean=+0.0395, delta_llm50_100=-0.0140, qwen/hd text_peak=0.0789/0.0026, max_dmargin_llm5_32=0.0143, llm36_dF1=-0.2681); e003 submitted 8812562 8812563 8812564 8812565
+2026-11-30 01:25  e003 done (3-seed delta_llm32_r2_mean=+0.0413±0.0017, cross-lens llm.5-23 preserved / llm.27-36 collapsed, llm.36 99.6% <|boi_token|>); e004 done (figures + REPORT.md); paused: goal settled (backlog complete, REPORT.md ready)
