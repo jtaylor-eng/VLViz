@@ -36,7 +36,7 @@ def main() -> None:
         synth[f"{w}x{h}"] = r
         print(f"[e001_check] synthetic {w}x{h}: n_tiles={r['n_tiles']} flags={r['compress_flags']} p64={[round(p[0], 3) for p in r['gate_probs']]}", flush=True)
 
-    ds = Coco("test", split_seed=0, root=args.data_root, limit=args.limit, masks=False)
+    ds = Coco("test", seed=0, root=args.data_root, limit=args.limit, masks=False)
     records = []
     t1 = time.time()
     for i in range(len(ds)):
