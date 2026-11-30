@@ -8,12 +8,19 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 15
-spent_gpu_hours: 0
+spent_gpu_hours: 1.36
 max_jobs_in_flight: 4
-jobs: [8811207, 8811208, 8811209]
-jobs_archived: []
-last_wake: 2026-11-29T18:47:00
-next_id: 2
+jobs:
+- 8812068
+- 8812069
+- 8812070
+- 8812071
+jobs_archived:
+- 8811207
+- 8811208
+- 8811209
+last_wake: 2026-11-29 21:13:00
+next_id: 3
 backend: null
 model: null
 effort: null
@@ -51,3 +58,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-11-29  created dormant from finalized v2 main (4271a3b)
 2026-11-29 17:27  resumed: by user
 2026-11-29 18:47  e001 submitted 8811207,8811208,8811209 (llava15 textlens + smoke + v2 flip-control)
+2026-11-29 21:13  e001 done sem_bt_llm100=+0.0359 sem_rl_llm100=+0.0171 (1.36 GPU-h) | e002 submitted 8812068,8812069,8812070,8812071 (neo2b + chameleon check & textlens smoke)
