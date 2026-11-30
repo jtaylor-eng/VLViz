@@ -1,10 +1,11 @@
 ---
 slug: token-compression
-title: "Does InternVL3.5-Flash 4x token compression preserve semantic and verbalizable readouts while sacrificing dense recoverability?"
+title: Does InternVL3.5-Flash 4x token compression preserve semantic and verbalizable
+  readouts while sacrificing dense recoverability?
 project: vlviz
 type: direction
 cluster: ascend
-status: paused
+status: active
 wake: on_jobs
 budget_gpu_hours: 15
 spent_gpu_hours: 0
@@ -47,3 +48,4 @@ From `experiment_plan.tex` §4.4: perceptual tokens dominate VLM prefill compute
 ## Log
 One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobids> | eNNN done <metric> | paused: <reason>`
 2026-11-29  created dormant from finalized v2 main (4271a3b)
+2026-11-29 17:27  resumed: by user
