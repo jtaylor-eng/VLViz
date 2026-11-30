@@ -5,13 +5,12 @@ title: Does removing the separate vision encoder move where semantic, dense, and
 project: vlviz
 type: direction
 cluster: ascend
-status: active
+status: done
 wake: on_jobs
 budget_gpu_hours: 25
-spent_gpu_hours: 9.14
+spent_gpu_hours: 9.28
 max_jobs_in_flight: 4
-jobs:
-- '8815204'
+jobs: []
 jobs_archived:
 - '8810056'
 - '8810057'
@@ -42,7 +41,8 @@ jobs_archived:
 - '8815201'
 - '8815202'
 - '8815203'
-last_wake: '2026-11-30T05:25:00'
+- '8815204'
+last_wake: '2026-11-30T06:00:00'
 next_id: 7
 backend: null
 model: null
@@ -88,3 +88,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-11-30 02:51  e004 done (0.41 GPU-h, 4/4 pred HIT, q3vl2b/neo2b smokes OK 8.94/4.75 img/s, 6.8/7.9 GB GPU); e005 submitted 8814799,8814800,8814801,8814802
 2026-11-30 04:08  e005 done (1.58 GPU-h, 4/6 pred HIT: llm.0 margin +0.128/-0.118 r2_d 0.022/0.964, DeepStack llm.4 0.166, NEO final F1 0.619 vs Q3 0.664 & lens_logit 0.113 vs 0.110); e006 submitted 8815201,8815202,8815203,8815204
 2026-11-30 05:25  e006 partial 3/4 done (8815201 mini 1.01h, 8815202 mono 0.68h, 8815203 q3vl2b 0.85h; 0 NaN; InternVL 3-seed paired Δmargin median std 0.0051, q3vl2b llm.4 r2_d 0.167±0.001); awaiting 8815204 (neo2b_s12)
+2026-11-30 06:00  e006 done (8815204 neo2b_s12 0.82h, 3.36 GPU-h total, 5/6 pred HIT: Q3−NEO final Δmargin +0.002±0.007, ΔF1 +0.019±0.023, Δl_log -0.002±0.002, paired Δmargin med std 0.0049, max LLM r2_d std 0.0017, 100% seed-locked lens onset; 3-seed PNGs e006_*.png); REPORT.md written (24/32 pred HIT = 75.0%, 9.28/25 GPU-h); status done: backlog empty, settled condition met, 0 jobs in flight
