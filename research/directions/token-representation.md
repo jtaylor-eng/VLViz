@@ -1,18 +1,19 @@
 ---
 slug: token-representation
-title: "Do discrete VQ image tokens retain more dense detail and less early semantic/verbalizable signal than continuous SigLIP features inside Janus-Pro-7B?"
+title: Do discrete VQ image tokens retain more dense detail and less early semantic/verbalizable
+  signal than continuous SigLIP features inside Janus-Pro-7B?
 project: vlviz
 type: direction
 cluster: ascend
-status: paused
+status: active
 wake: on_jobs
 budget_gpu_hours: 15
 spent_gpu_hours: 0
 max_jobs_in_flight: 4
-jobs: []
+jobs: [8811460, 8811461, 8811462, 8811463]
 jobs_archived: []
-last_wake: null
-next_id: 1
+last_wake: 2026-11-29T19:24:00
+next_id: 2
 backend: null
 model: null
 effort: null
@@ -48,3 +49,5 @@ From `experiment_plan.tex` §4.5: Janus-Pro-7B cleanly decouples visual encoding
 ## Log
 One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobids> | eNNN done <metric> | paused: <reason>`
 2026-11-29  created dormant from finalized v2 main (4271a3b)
+2026-11-29 17:27  resumed: by user
+2026-11-29 19:24  e001 submitted 8811460,8811461,8811462,8811463
