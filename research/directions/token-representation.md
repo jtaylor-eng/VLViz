@@ -8,13 +8,9 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 15
-spent_gpu_hours: 1.88
+spent_gpu_hours: 4.03
 max_jobs_in_flight: 4
-jobs:
-- 8813998
-- 8813999
-- 8814000
-- 8814001
+jobs: []
 jobs_archived:
 - 8811460
 - 8811461
@@ -24,7 +20,11 @@ jobs_archived:
 - 8812112
 - 8812113
 - 8812114
-last_wake: 2026-11-30 00:57:00
+- 8813998
+- 8813999
+- 8814000
+- 8814001
+last_wake: 2026-11-30 03:08:00
 next_id: 4
 backend: null
 model: null
@@ -50,7 +50,8 @@ From `experiment_plan.tex` §4.5: Janus-Pro-7B cleanly decouples visual encoding
 1. **e001 — Janus-Pro-7B dual-route adapter, checks & smoke.** Prefetch `deepseek-ai/Janus-Pro-7B` on the login node. Build `models/janus_pro/` implementing `Adapter` with `--arg route=siglip|vq` (both sharing the same LLM, `encode_text`, `use_cache=False`; SigLIP route exposes `vit.*` + `llm.*`, VQ route exposes `llm.*` — plus optional pre-embed `vq.0` if meaningful). Pass `vlviz check` (`OK`) on both routes and run `LIMIT=300` `slurm/textlens.sh` + `slurm/protocol_v2.sh` smoke. Prediction: both routes pass `vlviz check` without core edits and share the exact same 24×24 (576-token) spatial grid (75%).
 2. **e002 — Full v2 protocol on both routes (`split_seed=0`).** Train one shared `captions_train2017` text lens (`slurm/textlens.sh`, since the LLM weights are identical!). Run `slurm/protocol_v2.sh` (`split_seed=0`, `--site-preset 14`) on both `route=siglip` and `route=vq`. Also run `vlviz recon` on 2 sample images for both routes to visually inspect whether VQ preserves fine edges into LLM layers. Prediction: VQ `llm.0` `r2_detail >= 0.15` vs SigLIP `<= 0.04` (75%); VQ `llm.0` semantic margin `< 0.02` vs SigLIP `>= +0.10` (80%); VQ logit-lens peak at least `0.05` below SigLIP (75%).
 3. **e003 — Multi-seed confirmation (`split_seed=1,2`) + detail-MLP control on VQ `llm.0`/`llm.16`.** Run seeds 1 & 2 on both routes (`~2.5 GPU-h`), and if VQ `r2_detail` drops sharply inside the LLM, run `research/experiments/readouts-v2/detail_mlp_check.py` on VQ `llm.0`/`llm.16` to check whether VQ detail becomes nonlinearly encoded rather than erased. Prediction: across-seed std of semantic margin `<= 0.012` on both routes (75%).
-4. **e004 — Figures & final report.** Generate paired depth curves, `vlviz recon` side-by-side comparisons, and write `research/experiments/token-representation/REPORT.md`.
+4. **e004 — Mechanistic controls (`vq_decomp` + symmetric SigLIP `detail_mlp`).** Decompose VQ's `llm.0 -> llm.8` rebound into exact 16,384-code lookup `E[Y | c_i]`, LLM `self_only` attention (zero cross-token image mixing), full causal LLM, and native LlamaGen `vq.decode`; run symmetric `detail_mlp_check` on `route=siglip` (`vit.12, vit.24, llm.0, 8, 30`).
+5. **e005 — Figures & final report.** Generate final paired depth curves, mechanistic decomposition plot, `vlviz recon` side-by-side comparisons, and write `research/experiments/token-representation/REPORT.md`.
 
 ## Constraints
 - **May change:** `models/janus_pro/**`, `research/directions/token-representation.md`, `research/experiments/token-representation/**`.
