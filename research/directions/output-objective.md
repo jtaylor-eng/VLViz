@@ -8,20 +8,24 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 15
-spent_gpu_hours: 0.47
+spent_gpu_hours: 2.6
 max_jobs_in_flight: 4
 jobs:
-- 8811976
-- 8811977
-- 8811978
-- 8811979
+- 8812562
+- 8812563
+- 8812564
+- 8812565
 jobs_archived:
 - 8811155
 - 8811156
 - 8811157
 - 8811158
-last_wake: '2026-11-29T20:54:00'
-next_id: 3
+- 8811976
+- 8811977
+- 8811978
+- 8811979
+last_wake: '2026-11-29T22:41:00'
+next_id: 4
 backend: null
 model: null
 effort: null
@@ -60,3 +64,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-11-29 17:28  resumed: by user
 2026-11-29 18:41  e001 submitted 8811155 8811156 8811157 8811158 (adapters + weight diff + captioning + LIMIT=300 smokes)
 2026-11-29 20:54  e001 done (visual frozen 0.0 diff, lm_head rel_l2=1.03, smoke delta_llm32_r2_mean=+0.0607, hd_logit_peak=0.0025); e002 submitted 8811976 8811977 8811978 8811979
+2026-11-29 22:41  e002 done (full v2 s0: delta_llm32_r2_mean=+0.0395, delta_llm50_100=-0.0140, qwen/hd text_peak=0.0789/0.0026, max_dmargin_llm5_32=0.0143, llm36_dF1=-0.2681); e003 submitted 8812562 8812563 8812564 8812565
