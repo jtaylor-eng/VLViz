@@ -8,10 +8,13 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 15
-spent_gpu_hours: 3.96
+spent_gpu_hours: 4.44
 max_jobs_in_flight: 4
 jobs:
-- 8814524
+- 8815153
+- 8815154
+- 8815155
+- 8815156
 jobs_archived:
 - 8811404
 - 8811405
@@ -25,8 +28,9 @@ jobs_archived:
 - 8813021
 - 8813022
 - 8813023
-last_wake: 2026-11-30 02:03:00
-next_id: 5
+- 8814524
+last_wake: 2026-11-30 03:57:00
+next_id: 6
 backend: null
 model: null
 effort: null
@@ -66,3 +70,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-11-29 21:18  e001 failed (vlviz check 3/3 OK, Coco split_seed typo in e001_check.py) | e002 submitted 8812096,8812097,8812098,8812099
 2026-11-29 23:03  e002 done (router llm.0 r2_mean 0.5742->0.4581, llm.36 margin 0.0540->0.0524, 51.8% tile comp) | e003 submitted 8813020,8813021,8813022,8813023
 2026-11-30 02:03  e003 done (f256->f64 llm.0 r2_mean 0.5988->0.4716, norm_r2 0.6258->0.4925, llm.14 margin 0.1561->0.1511, tl_top5 0.2109->0.2250, 3.24 GPU-h) | e004 submitted 8814524
+2026-11-30 03:57  e004 done (parity 8e-7, llm.0 r2m adv +0.0157, tile_mrg adv +0.017..+0.023 9/9 sites, llm.0 mlp1/mlp2 mismatch -0.062/-0.118 -> -0.004 at llm.14, thin-class F1 -0.182 vs rtr -0.023, 0.48 GPU-h) | e005 submitted 8815153,8815154,8815155,8815156
