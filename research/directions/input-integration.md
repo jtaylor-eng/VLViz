@@ -8,13 +8,13 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 25
-spent_gpu_hours: 3.98
+spent_gpu_hours: 4.35
 max_jobs_in_flight: 4
 jobs:
-- '8814117'
-- '8814118'
-- '8814119'
-- '8814120'
+- '8814799'
+- '8814800'
+- '8814801'
+- '8814802'
 jobs_archived:
 - '8810056'
 - '8810057'
@@ -34,8 +34,12 @@ jobs_archived:
 - '8812455'
 - '8814101'
 - '8814102'
-last_wake: '2026-11-30T01:12:30'
-next_id: 5
+- '8814117'
+- '8814118'
+- '8814119'
+- '8814120'
+last_wake: '2026-11-30T02:51:00'
+next_id: 6
 backend: null
 model: null
 effort: null
@@ -77,3 +81,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-11-29 20:46  e001 done (smokes OK, mini 7.82/mono 2.26 img/s, 8.5/10.1 GB GPU, 0.55 GPU-h); e002 submitted 8811943,8811944,8811945,8811946
 2026-11-29 22:29  e002 done (1.80 GPU-h, 4/6 pred HIT: llm.0 margin +0.122/-0.141 r2_d 0.033/0.899, lens_text>=0.05 at 68.8%/62.5% total depth); e003 submitted 8812452,8812453,8812454,8812455
 2026-11-30 01:12  e003 done (1.59 GPU-h, 4/6 pred HIT: L=0/8 freeze r2_d 0.86/0.31 & collapse lens; L=12/16 prevent late semantic drop F1 0.450/0.482 vs 0.359 base while cutting lens_text 0.098->0.019/0.067); e004 submitted 8814117,8814118,8814119,8814120 (checks 8814101,8814102 OK)
+2026-11-30 02:51  e004 done (0.41 GPU-h, 4/4 pred HIT, q3vl2b/neo2b smokes OK 8.94/4.75 img/s, 6.8/7.9 GB GPU); e005 submitted 8814799,8814800,8814801,8814802
