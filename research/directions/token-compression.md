@@ -10,10 +10,10 @@ wake: on_jobs
 budget_gpu_hours: 15
 spent_gpu_hours: 0
 max_jobs_in_flight: 4
-jobs: []
+jobs: [8811404, 8811405, 8811406, 8811407]
 jobs_archived: []
-last_wake: null
-next_id: 1
+last_wake: 2026-11-29T19:12:00
+next_id: 2
 backend: null
 model: null
 effort: null
@@ -49,3 +49,4 @@ From `experiment_plan.tex` §4.4: perceptual tokens dominate VLM prefill compute
 One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobids> | eNNN done <metric> | paused: <reason>`
 2026-11-29  created dormant from finalized v2 main (4271a3b)
 2026-11-29 17:27  resumed: by user
+2026-11-29 19:12  e001 submitted 8811404,8811405,8811406,8811407 (InternVL3.5-8B-Flash adapter check gate + LIMIT=300 textlens & protocol_v2 smokes)
