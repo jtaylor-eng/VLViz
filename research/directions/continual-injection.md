@@ -5,16 +5,12 @@ title: Do Qwen3-VL DeepStack injections add low-level dense detail to early LLM 
 project: vlviz
 type: direction
 cluster: ascend
-status: active
+status: paused
 wake: on_jobs
 budget_gpu_hours: 20
-spent_gpu_hours: 4.99
+spent_gpu_hours: 7.24
 max_jobs_in_flight: 4
-jobs:
-- '8813775'
-- '8813776'
-- '8813777'
-- '8813778'
+jobs: []
 jobs_archived:
 - '8809803'
 - '8809804'
@@ -26,8 +22,12 @@ jobs_archived:
 - '8812295'
 - '8812296'
 - '8812297'
-last_wake: '2026-11-30T00:30:00'
-next_id: 5
+- '8813775'
+- '8813776'
+- '8813777'
+- '8813778'
+last_wake: '2026-11-30T02:17:00'
+next_id: 6
 backend: null
 model: null
 effort: null
@@ -65,3 +65,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-11-29 20:28  e001 done (3/4 hit, ds.0 r2_detail=0.272 vs ds.2=0.056, pre.0->pre.1 +0.158, 0.32 GPU-h) | e002 submitted 8811893,8811894,8811895 (full 3k/1k/1k ds_means + 12-site textlens + 27-site baseline)
 2026-11-29 22:15  e002 done (3/4 hit 1 partial, pre.0->llm.1 r2_detail +0.167 to 0.211, ds.0 0.309 vs ds.2 0.085, ds.2 macro_f1 0.686, 1.60 GPU-h) | e003 submitted 8812294,8812295,8812296,8812297 (mean_ds_all, zero_ds_all, mean_ds0, mean_ds1+mean_ds2 on nextgen)
 2026-11-30 00:30  e003 done (2/4 hit 1 partial 1 miss, mean_ds_all llm.1 r2_detail 0.211->0.044 & llm.36 within_margin -0.0002, mean_ds0 bounces at llm.2 via ds.1 to 0.089, zero_ds_all bias shift +0.031 F1 / +0.083 logit_obj at llm.36, 2.98 GPU-h) | e004 submitted 8813775,8813776,8813777,8813778 (resample_patch smoke+full + zero_ds0 + zero_ds1+2)
+2026-11-30 02:17  e004 done (3/4 hit, patch_ds0 llm.1 donor r2_detail +0.188 vs host -0.173 & p_donor 0.146, patch_ds_all llm.3 p_donor 0.679->llm.36 0.091 & llm.32 logit host 0.366 vs donor 0.031, zero_ds0-2 confirms shared mean bias cos +0.22..+0.25, 2.34 GPU-h) | e005 done (figures + REPORT.md) | paused: backlog complete and goal settled (7.24/20 GPU-h)
