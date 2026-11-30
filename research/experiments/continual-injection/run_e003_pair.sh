@@ -10,10 +10,11 @@
 # Usage: LENS_TAG=e002_tl sbatch -J q3vl_e003_m12 research/experiments/continual-injection/run_e003_pair.sh mean_ds1 mean_ds2 [vlviz run args...]
 set -euo pipefail
 REPO=${REPO:-$SLURM_SUBMIT_DIR}
+TAG_PREFIX=${TAG_PREFIX:-e003}
 COND1=$1
 COND2=$2
 shift 2
 for COND in "$COND1" "$COND2"; do
-  echo "=== [run_e003_pair] starting condition=$COND ==="
-  REPO="$REPO" bash "$REPO/slurm/protocol_v2.sh" qwen3vl "e003_${COND}" 0 --condition "$COND" "$@"
+  echo "=== [run_e003_pair] starting condition=$COND tag=${TAG_PREFIX}_${COND} ==="
+  REPO="$REPO" bash "$REPO/slurm/protocol_v2.sh" qwen3vl "${TAG_PREFIX}_${COND}" 0 --condition "$COND" "$@"
 done

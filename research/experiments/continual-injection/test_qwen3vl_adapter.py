@@ -338,6 +338,109 @@ def test_compute_ds_means():
     print("ALL COMPUTE_DS_MEANS UNIT TESTS PASSED")
 
 
+def test_resample_patch():
+    import csv
+    import json
+    from types import SimpleNamespace
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from resample_patch import DenseAccum, resample_patch  # noqa: E402
+    from vlviz.core import tuned_lens  # noqa: E402
+
+    # 1. Exact math check on DenseAccum with pred = 0.2 * y_host + 0.6 * y_donor
+    g = torch.Generator().manual_seed(7)
+    n, pp = 200, 16
+    yh = torch.rand(n, 3 * pp, generator=g)
+    yd = torch.rand(n, 3 * pp, generator=g)
+    pred = 0.2 * yh + 0.6 * yd
+    acc_h = DenseAccum(3 * pp, torch.device("cpu"))
+    acc_d = DenseAccum(3 * pp, torch.device("cpu"))
+    acc_h.update(pred, yh)
+    acc_d.update(pred, yd)
+    mh, md = acc_h.metrics(), acc_d.metrics()
+    assert abs(mh["slope_detail"] - 0.2) < 0.05, f"unexpected host slope_detail {mh}"
+    assert abs(md["slope_detail"] - 0.6) < 0.05, f"unexpected donor slope_detail {md}"
+    assert md["r2_detail"] > 0.5 and md["corr_detail"] > 0.85, f"unexpected donor dense metrics {md}"
+
+    # 2. End-to-end tiny Qwen3VL resample_patch across all 7 conditions + singleton exclusion
+    means = [torch.randn(48) * 0.1 for _ in range(3)]
+    adapter = _make_tiny_adapter(ds_means=means)
+    sites = ("pre.0", "pre.1", "pre.2", "llm.0", "llm.1", "llm.2", "llm.3", "llm.6")
+    patch_llm = 4
+    d_out = 3 * patch_llm * patch_llm
+    names = ["person", "cat", "dog", "car"]
+    synonyms = [["man"], [], [], ["vehicle"]]
+
+    # 5 images: 2 landscape (128x192), 2 portrait (192x128), 1 square singleton (160x160)
+    shapes = [(128, 192), (192, 128), (128, 192), (192, 128), (160, 160)]
+    samples = []
+    for idx, (h, w) in enumerate(shapes):
+        arr = torch.randint(0, 256, (h, w, 3), generator=g, dtype=torch.uint8).numpy()
+        img = Image.fromarray(arr)
+        m0 = torch.zeros((h, w), dtype=torch.uint8)
+        m1 = torch.zeros((h, w), dtype=torch.uint8)
+        m0[:, : w // 2] = 1
+        m1[:, w // 2 :] = 1
+        c0 = idx % len(names)
+        c1 = (idx + 1) % len(names)
+        samples.append(
+            SimpleNamespace(
+                image_id=100 + idx,
+                image=img,
+                boxes=torch.tensor([[0.0, 0.0, 0.5, 1.0], [0.5, 0.0, 1.0, 1.0]]),
+                classes=torch.tensor([c0, c1], dtype=torch.long),
+                masks=torch.stack([m0, m1]),
+                crowd=None,
+            )
+        )
+
+    class _MiniDataset(list):
+        def __init__(self, items):
+            super().__init__(items)
+            self.names = names
+            self.synonyms = synonyms
+
+    ds = _MiniDataset(samples)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_p = Path(tmp)
+        # Write synthetic baseline probes.pt + manifest.json
+        sem_state = {s: {"W": torch.randn(49, len(names)) * 0.1, "l2": 0.01} for s in sites}
+        ridge_state = {s: torch.randn(49, d_out) * 0.05 for s in sites}
+        lt = tuned_lens.TunedLens({s: 48 for s in sites if s.startswith("llm.") and s != "llm.6"}, None)
+        probes_path = tmp_p / "probes.pt"
+        torch.save({"semantic": sem_state, "ridge": ridge_state, "lens_text": lt.state_dict()}, probes_path)
+        (tmp_p / "manifest.json").write_text(json.dumps({"patch": {"pre": patch_llm, "llm": patch_llm}}))
+
+        out_dir = tmp_p / "resample_out"
+        summary = resample_patch(
+            adapter,
+            probes_path=probes_path,
+            out_dir=out_dir,
+            conditions=("none", "patch_ds0", "patch_ds1", "patch_ds2", "patch_ds_all", "mean_ds_all", "zero_ds_all"),
+            sites=sites,
+            dataset=ds,
+            res=64,
+        )
+        assert summary["n_total"] == 5
+        assert summary["n_paired"] == 4
+        assert summary["n_singletons_excluded"] == 1
+        assert summary["used_visual_only"] is True
+        assert summary["visual_vs_forward_max_abs_diff"] < 1e-5
+        assert all(v == 0.0 for v in summary["upstream_verify_max_abs_diff"].values())
+        assert all(v < 1e-4 for v in summary["patch_verify_max_abs_diff"].values())
+
+        rows = list(csv.DictReader(open(out_dir / "metrics.csv")))
+        conds_seen = {r["condition"] for r in rows}
+        roles_seen = {r["role"] for r in rows}
+        readouts_seen = {r["readout"] for r in rows}
+        assert conds_seen == {"none", "patch_ds0", "patch_ds1", "patch_ds2", "patch_ds_all", "mean_ds_all", "zero_ds_all"}
+        assert roles_seen == {"host", "donor", "conflict"}
+        assert readouts_seen == {"dense", "semantic", "lens_logit", "lens_text"}
+    print("ALL RESAMPLE_PATCH UNIT TESTS PASSED")
+
+
 if __name__ == "__main__":
     test_check_and_deepstack_identities()
     test_compute_ds_means()
+    test_resample_patch()
