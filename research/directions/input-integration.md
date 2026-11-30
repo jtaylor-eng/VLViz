@@ -8,12 +8,9 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 25
-spent_gpu_hours: 5.93
+spent_gpu_hours: 9.14
 max_jobs_in_flight: 4
 jobs:
-- '8815201'
-- '8815202'
-- '8815203'
 - '8815204'
 jobs_archived:
 - '8810056'
@@ -42,7 +39,10 @@ jobs_archived:
 - '8814800'
 - '8814801'
 - '8814802'
-last_wake: '2026-11-30T04:08:00'
+- '8815201'
+- '8815202'
+- '8815203'
+last_wake: '2026-11-30T05:25:00'
 next_id: 7
 backend: null
 model: null
@@ -87,3 +87,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-11-30 01:12  e003 done (1.59 GPU-h, 4/6 pred HIT: L=0/8 freeze r2_d 0.86/0.31 & collapse lens; L=12/16 prevent late semantic drop F1 0.450/0.482 vs 0.359 base while cutting lens_text 0.098->0.019/0.067); e004 submitted 8814117,8814118,8814119,8814120 (checks 8814101,8814102 OK)
 2026-11-30 02:51  e004 done (0.41 GPU-h, 4/4 pred HIT, q3vl2b/neo2b smokes OK 8.94/4.75 img/s, 6.8/7.9 GB GPU); e005 submitted 8814799,8814800,8814801,8814802
 2026-11-30 04:08  e005 done (1.58 GPU-h, 4/6 pred HIT: llm.0 margin +0.128/-0.118 r2_d 0.022/0.964, DeepStack llm.4 0.166, NEO final F1 0.619 vs Q3 0.664 & lens_logit 0.113 vs 0.110); e006 submitted 8815201,8815202,8815203,8815204
+2026-11-30 05:25  e006 partial 3/4 done (8815201 mini 1.01h, 8815202 mono 0.68h, 8815203 q3vl2b 0.85h; 0 NaN; InternVL 3-seed paired Δmargin median std 0.0051, q3vl2b llm.4 r2_d 0.167±0.001); awaiting 8815204 (neo2b_s12)
