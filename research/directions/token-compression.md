@@ -8,20 +8,24 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 15
-spent_gpu_hours: 0.05
+spent_gpu_hours: 0.72
 max_jobs_in_flight: 4
 jobs:
-- 8812096
-- 8812097
-- 8812098
-- 8812099
+- 8813020
+- 8813021
+- 8813022
+- 8813023
 jobs_archived:
 - 8811404
 - 8811405
 - 8811406
 - 8811407
-last_wake: 2026-11-29 21:18:00
-next_id: 3
+- 8812096
+- 8812097
+- 8812098
+- 8812099
+last_wake: 2026-11-29 23:03:00
+next_id: 4
 backend: null
 model: null
 effort: null
@@ -59,3 +63,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-11-29 17:27  resumed: by user
 2026-11-29 19:12  e001 submitted 8811404,8811405,8811406,8811407 (InternVL3.5-8B-Flash adapter check gate + LIMIT=300 textlens & protocol_v2 smokes)
 2026-11-29 21:18  e001 failed (vlviz check 3/3 OK, Coco split_seed typo in e001_check.py) | e002 submitted 8812096,8812097,8812098,8812099
+2026-11-29 23:03  e002 done (router llm.0 r2_mean 0.5742->0.4581, llm.36 margin 0.0540->0.0524, 51.8% tile comp) | e003 submitted 8813020,8813021,8813022,8813023
