@@ -5,14 +5,12 @@ title: Do discrete VQ image tokens retain more dense detail and less early seman
 project: vlviz
 type: direction
 cluster: ascend
-status: active
+status: paused
 wake: on_jobs
 budget_gpu_hours: 15
-spent_gpu_hours: 4.03
+spent_gpu_hours: 4.39
 max_jobs_in_flight: 4
-jobs:
-- 8814940
-- 8814941
+jobs: []
 jobs_archived:
 - 8811460
 - 8811461
@@ -26,8 +24,10 @@ jobs_archived:
 - 8813999
 - 8814000
 - 8814001
-last_wake: 2026-11-30 03:10:00
-next_id: 5
+- 8814940
+- 8814941
+last_wake: 2026-11-30 04:17:00
+next_id: 6
 backend: null
 model: null
 effort: null
@@ -69,3 +69,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-11-29 21:25  e001 done (3/3 hit, 0.20 GPU-h, vq llm.8 r2_detail=0.420) | e002 submitted 8812111,8812112,8812113,8812114
 2026-11-30 00:57  e002 done (6/6 hit, 1.68 GPU-h, vq llm.8 r2_detail=0.424 vs siglip 0.015, vq llm.15 margin=+0.089 vs siglip +0.143) | e003 submitted 8813998,8813999,8814000,8814001
 2026-11-30 03:10  e003 done (3/6 hit, 2.15 GPU-h, 3-seed std<=0.0135, vq detail_mlp llm.0=0.175 -> llm.8=0.488 -> llm.30=0.478) | e004 submitted 8814940,8814941
+2026-11-30 04:17  e004 done (1/5 hit, 0.36 GPU-h, vq_decode=0.499, lookup=0.165, self_only llm.8=0.176 -> 98.9% causal attn, siglip mlp llm.8=0.015) | e005 done (REPORT.md) | paused: direction settled, backlog complete (4.39/15 GPU-h)

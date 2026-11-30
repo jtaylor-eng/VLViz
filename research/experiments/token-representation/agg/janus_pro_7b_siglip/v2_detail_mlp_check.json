@@ -1,0 +1,171 @@
+{
+  "model": "janus_pro_7b_siglip",
+  "sites": {
+    "vit.12": {
+      "detail_ridge": {
+        "r2_detail": 0.10064806298462459,
+        "lambda": 0.001
+      },
+      "detail_mlp": {
+        "r2_detail": 0.25637662759820556,
+        "lr": 0.001,
+        "per_lr": {
+          "0.0001": {
+            "val_mse": 0.00957839004004849,
+            "best_epoch": 12,
+            "epochs_run": 18
+          },
+          "0.0003": {
+            "val_mse": 0.009465724341278603,
+            "best_epoch": 8,
+            "epochs_run": 14
+          },
+          "0.001": {
+            "val_mse": 0.009137255557819007,
+            "best_epoch": 18,
+            "epochs_run": 24
+          },
+          "0.003": {
+            "val_mse": 0.009722913533063492,
+            "best_epoch": 5,
+            "epochs_run": 11
+          }
+        }
+      },
+      "mlp_minus_ridge": 0.15572856461358098
+    },
+    "vit.24": {
+      "detail_ridge": {
+        "r2_detail": 0.013597842638931934,
+        "lambda": 0.01
+      },
+      "detail_mlp": {
+        "r2_detail": 0.01754519623380635,
+        "lr": 0.001,
+        "per_lr": {
+          "0.0001": {
+            "val_mse": 0.012187875129678505,
+            "best_epoch": 8,
+            "epochs_run": 14
+          },
+          "0.0003": {
+            "val_mse": 0.012145817064354766,
+            "best_epoch": 6,
+            "epochs_run": 12
+          },
+          "0.001": {
+            "val_mse": 0.012144511859115519,
+            "best_epoch": 4,
+            "epochs_run": 10
+          },
+          "0.003": {
+            "val_mse": 0.012227266790085413,
+            "best_epoch": 3,
+            "epochs_run": 9
+          }
+        }
+      },
+      "mlp_minus_ridge": 0.003947353594874414
+    },
+    "llm.0": {
+      "detail_ridge": {
+        "r2_detail": 0.009756912068776935,
+        "lambda": 0.1
+      },
+      "detail_mlp": {
+        "r2_detail": 0.0026188873121794076,
+        "lr": 0.001,
+        "per_lr": {
+          "0.0001": {
+            "val_mse": 0.012347816109272557,
+            "best_epoch": 10,
+            "epochs_run": 16
+          },
+          "0.0003": {
+            "val_mse": 0.012321450114509525,
+            "best_epoch": 10,
+            "epochs_run": 16
+          },
+          "0.001": {
+            "val_mse": 0.012320384667138229,
+            "best_epoch": 8,
+            "epochs_run": 14
+          },
+          "0.003": {
+            "val_mse": 0.012347493480834358,
+            "best_epoch": 14,
+            "epochs_run": 20
+          }
+        }
+      },
+      "mlp_minus_ridge": -0.0071380247565975274
+    },
+    "llm.8": {
+      "detail_ridge": {
+        "r2_detail": 0.014711920815980162,
+        "lambda": 0.01
+      },
+      "detail_mlp": {
+        "r2_detail": 0.014455028980861151,
+        "lr": 0.001,
+        "per_lr": {
+          "0.0001": {
+            "val_mse": 0.012217243505975797,
+            "best_epoch": 10,
+            "epochs_run": 16
+          },
+          "0.0003": {
+            "val_mse": 0.012187409915919893,
+            "best_epoch": 11,
+            "epochs_run": 17
+          },
+          "0.001": {
+            "val_mse": 0.012177470356304447,
+            "best_epoch": 8,
+            "epochs_run": 14
+          },
+          "0.003": {
+            "val_mse": 0.012219103666884949,
+            "best_epoch": 13,
+            "epochs_run": 19
+          }
+        }
+      },
+      "mlp_minus_ridge": -0.0002568918351190108
+    },
+    "llm.30": {
+      "detail_ridge": {
+        "r2_detail": 0.00903471510101339,
+        "lambda": 0.1
+      },
+      "detail_mlp": {
+        "r2_detail": 0.006978673866343543,
+        "lr": 0.0003,
+        "per_lr": {
+          "0.0001": {
+            "val_mse": 0.012390369095918776,
+            "best_epoch": 8,
+            "epochs_run": 14
+          },
+          "0.0003": {
+            "val_mse": 0.012271179413378875,
+            "best_epoch": 6,
+            "epochs_run": 12
+          },
+          "0.001": {
+            "val_mse": 0.012324714680650571,
+            "best_epoch": 4,
+            "epochs_run": 10
+          },
+          "0.003": {
+            "val_mse": 0.01234358283884894,
+            "best_epoch": 8,
+            "epochs_run": 14
+          }
+        }
+      },
+      "mlp_minus_ridge": -0.0020560412346698476
+    }
+  },
+  "walltime_s": 270.0
+}
