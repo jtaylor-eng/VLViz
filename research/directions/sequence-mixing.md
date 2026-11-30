@@ -8,19 +8,23 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 15
-spent_gpu_hours: 1.36
+spent_gpu_hours: 1.49
 max_jobs_in_flight: 4
 jobs:
-- 8812068
-- 8812069
-- 8812070
-- 8812071
+- 8812877
+- 8812878
+- 8812879
+- 8812880
 jobs_archived:
 - 8811207
 - 8811208
 - 8811209
-last_wake: 2026-11-29 21:13:00
-next_id: 3
+- 8812068
+- 8812069
+- 8812070
+- 8812071
+last_wake: 2026-11-29 22:51:00
+next_id: 4
 backend: null
 model: null
 effort: null
@@ -59,3 +63,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-11-29 17:27  resumed: by user
 2026-11-29 18:47  e001 submitted 8811207,8811208,8811209 (llava15 textlens + smoke + v2 flip-control)
 2026-11-29 21:13  e001 done sem_bt_llm100=+0.0359 sem_rl_llm100=+0.0171 (1.36 GPU-h) | e002 submitted 8812068,8812069,8812070,8812071 (neo2b + chameleon check & textlens smoke)
+2026-11-29 22:51  e002 failed neo2b transformers 5.24.1 ROPE KeyError (chameleon check OK + textlens smoke KL 8.869->0.959, 0.12 GPU-h) | e003 submitted 8812877,8812878,8812879,8812880 (neo2b transformers<5 fix + check/textlens/pv2 smokes + chameleon pv2 smoke)
