@@ -8,13 +8,13 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 15
-spent_gpu_hours: 3.38
+spent_gpu_hours: 6.56
 max_jobs_in_flight: 4
 jobs:
-- 8814370
 - 8815016
-- 8815017
 - 8815018
+- 8815287
+- 8815288
 jobs_archived:
 - 8811207
 - 8811208
@@ -30,8 +30,10 @@ jobs_archived:
 - 8814367
 - 8814368
 - 8814369
-last_wake: 2026-11-30 03:23:00
-next_id: 7
+- 8814370
+- 8815017
+last_wake: 2026-11-30 04:27:00
+next_id: 8
 backend: null
 model: null
 effort: null
@@ -73,3 +75,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-11-29 22:51  e002 failed neo2b transformers 5.24.1 ROPE KeyError (chameleon check OK + textlens smoke KL 8.869->0.959, 0.12 GPU-h) | e003 submitted 8812877,8812878,8812879,8812880 (neo2b transformers<5 fix + check/textlens/pv2 smokes + chameleon pv2 smoke)
 2026-11-30 01:50  e003 done neo2b check OK + smoke sem_bt_shift=+0.0021 vs chameleon smoke sem_bt_peak=+0.0858 (0.49 GPU-h) | e004+e005 submitted 8814367,8814368,8814369,8814370 (neo2b + chameleon full textlens & protocol_v2 --views none,hflip,rot180)
 2026-11-30 03:23  e004 done neo2b sem_bt_llm100=+0.0063 sem_bt_shift=+0.0065 lens_text_bt_llm100=-0.0240 (1.00 GPU-h) + e005 textlens 8814369 done KL 8.887->0.464 (0.40 GPU-h, 8814370 running) | e006 submitted 8815016,8815017,8815018 (neo2b + llava15 split_seed=1,2)
+2026-11-30 04:27  e005 done chameleon sem_bt_peak=+0.1421@llm.8 sem_bt_llm50=+0.0910 dense_bt_llm50=+0.0241 (1.55 GPU-h) + e006 llava_s1 8815017 done sem_bt_llm100=+0.0420 (0.71 GPU-h, 8815016/8815018 running) | e007 submitted 8815287,8815288 (chameleon split_seed=1,2)
