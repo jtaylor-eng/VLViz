@@ -1,0 +1,17 @@
+[project]
+name = "vlviz-chameleon"
+version = "0.1.0"
+description = "Chameleon-7B (early-fusion discrete VQ causal VLM) adapter for vlviz"
+requires-python = ">=3.11"
+dependencies = [
+    "accelerate>=1.15.0",
+    "torch>=2.15.0",
+    "transformers>=5.21.1",
+    "vlviz",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+vlviz = { path = "../..", editable = true }
