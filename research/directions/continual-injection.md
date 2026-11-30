@@ -8,15 +8,18 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 20
-spent_gpu_hours: 0
+spent_gpu_hours: 0.32
 max_jobs_in_flight: 4
 jobs:
+- '8811893'
+- '8811894'
+- '8811895'
+jobs_archived:
 - '8809803'
 - '8809804'
 - '8809805'
-jobs_archived: []
-last_wake: '2026-11-29T18:10:21'
-next_id: 2
+last_wake: '2026-11-29T20:28:00'
+next_id: 3
 backend: null
 model: null
 effort: null
@@ -51,3 +54,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-11-29  created dormant from finalized v2 main (4271a3b)
 2026-11-29 17:28  resumed: by user
 2026-11-29 18:10  e001 submitted 8809803,8809804,8809805 (qwen3vl check + LIMIT=300 textlens + protocol_v2 smoke on debug-nextgen)
+2026-11-29 20:28  e001 done (3/4 hit, ds.0 r2_detail=0.272 vs ds.2=0.056, pre.0->pre.1 +0.158, 0.32 GPU-h) | e002 submitted 8811893,8811894,8811895 (full 3k/1k/1k ds_means + 12-site textlens + 27-site baseline)
