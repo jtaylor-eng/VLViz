@@ -1,0 +1,17 @@
+[project]
+name = "vlviz-neo2b"
+version = "0.1.0"
+description = "NEO-2B native bidirectional-image VLM adapter for vlviz"
+requires-python = ">=3.11"
+dependencies = [
+    "accelerate>=1.15.0",
+    "torch>=2.15.0",
+    "transformers>=4.56,<5",  # NEO remote modeling_qwen3.py uses ROPE_INIT_FUNCTIONS['default'] (removed in 5.0)
+    "vlviz",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+vlviz = { path = "../..", editable = true }
