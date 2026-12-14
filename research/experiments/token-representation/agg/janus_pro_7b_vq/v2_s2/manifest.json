@@ -1,0 +1,112 @@
+{
+  "model": "janus_pro_7b_vq",
+  "config": {
+    "out": "/fs/scratch/PAS2836/jacktaylor/vlviz_runs",
+    "condition": "baseline",
+    "tag": "v2_s2",
+    "readouts": [
+      "semantic",
+      "dense",
+      "lens"
+    ],
+    "sites": null,
+    "site_preset": "14",
+    "views": [
+      "none"
+    ],
+    "control": false,
+    "seed": 0,
+    "split_seed": 2,
+    "limit": null,
+    "train_limit": null,
+    "data_root": null,
+    "epochs": 2,
+    "accum": 8,
+    "lr_probe": 0.001,
+    "lr_lens": 0.001,
+    "wd_probe": 0.0,
+    "decay": false,
+    "val_at": [],
+    "lens_rank": null,
+    "topk": 5,
+    "grid": 24,
+    "res": 224,
+    "patch": null,
+    "lambdas": [
+      1e-06,
+      1e-05,
+      0.0001,
+      0.001,
+      0.01,
+      0.1,
+      1.0
+    ],
+    "resume": false,
+    "no_probes": false,
+    "labels": "mask",
+    "background": "exclude",
+    "semantic_solver": "logistic",
+    "l2s": [
+      0.1,
+      0.01,
+      0.001,
+      0.0001
+    ],
+    "lbfgs_iters": 600,
+    "lens_mode": [
+      "logit",
+      "text"
+    ],
+    "text_lens": "/fs/scratch/PAS2836/jacktaylor/vlviz_runs/janus_pro_7b_siglip/baseline/v2_lens/lens.pt",
+    "text_lens_tag": "",
+    "eval_from": ""
+  },
+  "git_sha": "2e1537b249652a2bca8db55ef6b820d5832999bc",
+  "sites": [
+    "vq.0",
+    "vq.1",
+    "vq.2",
+    "vq.3",
+    "llm.0",
+    "llm.4",
+    "llm.8",
+    "llm.11",
+    "llm.15",
+    "llm.19",
+    "llm.23",
+    "llm.26",
+    "llm.30"
+  ],
+  "site_dims": {
+    "vq.0": 256,
+    "vq.1": 8,
+    "vq.2": 8,
+    "vq.3": 8,
+    "llm.0": 4096,
+    "llm.4": 4096,
+    "llm.8": 4096,
+    "llm.11": 4096,
+    "llm.15": 4096,
+    "llm.19": 4096,
+    "llm.23": 4096,
+    "llm.26": 4096,
+    "llm.30": 4096
+  },
+  "patch": {
+    "vq": 9,
+    "llm": 9
+  },
+  "n_images": {
+    "train": 3000,
+    "val": 1000,
+    "test": 1000
+  },
+  "lens_unverbalizable_classes": [
+    "zebra"
+  ],
+  "train_loss_per_epoch": {},
+  "val_at": {},
+  "best_epoch": {},
+  "peak_gpu_gb": 20.69,
+  "walltime_s": 1633.3
+}
