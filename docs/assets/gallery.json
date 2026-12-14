@@ -17,7 +17,7 @@
         "backpack",
         "handbag"
       ],
-      "note": "Prelim Fig. 2 anchor: overlapping foreground objects spanning all rows."
+      "note": "Overlapping foreground objects (person, motorcycle, backpack) spanning all vertical rows."
     },
     {
       "id": "laptop",
@@ -39,7 +39,7 @@
         "bottle",
         "chair"
       ],
-      "note": "Prelim Fig. 6 anchor: cluttered desk contrasting coarse RGB color vs. semantic identity."
+      "note": "Cluttered indoor desk contrasting coarse RGB color retention against fine semantic identity."
     },
     {
       "id": "nyc_bus",
