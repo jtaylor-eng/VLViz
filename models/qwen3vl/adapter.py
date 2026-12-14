@@ -209,8 +209,15 @@ def make(
     mean_path: str | None = None,
     name: str | None = None,
     prompt: str = "Describe the image.",
+    min_pixels: int | None = None,
+    max_pixels: int | None = None,
 ):
-    processor = AutoProcessor.from_pretrained(model_id)
+    proc_kwargs = {}
+    if min_pixels is not None:
+        proc_kwargs["min_pixels"] = int(min_pixels)
+    if max_pixels is not None:
+        proc_kwargs["max_pixels"] = int(max_pixels)
+    processor = AutoProcessor.from_pretrained(model_id, **proc_kwargs)
     model = Qwen3VLForConditionalGeneration.from_pretrained(
         model_id,
         dtype=getattr(torch, dtype),
