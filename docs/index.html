@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VLViz — Interactive LLM Representation Atlas</title>
+  <meta name="description" content="Interactive computation-graph atlas of semantic, dense, and verbalization readouts across depth and visual token sequence position in multimodal LLMs." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="masthead">
+      <div class="masthead-top">
+        <span class="kicker">VLVIZ · INTERACTIVE COMPANION ATLAS</span>
+        <span id="data-badge" class="data-badge" hidden>Protocol v2 · Real Data</span>
+      </div>
+      <h1 class="title">Recognize, Reconstruct, Verbalize</h1>
+      <p class="subtitle">
+        Where multimodal LLMs encode perceptual information across <strong>layer depth</strong>
+        and <strong>visual token sequence position</strong>. Select an individual model or
+        architectural group—or diff two families such as <em>Encoder-Free</em> vs.
+        <em>Modular ViT</em>—to inspect semantic, dense, and verbalization readouts along the
+        left-to-right LLM computation graph.
+      </p>
+      <div class="meta-row">
+        <span>Protocol v2 · COCO val2017</span>
+        <span class="sep">·</span>
+        <span>LLM layers only (encoder-free comparable)</span>
+        <span class="sep">·</span>
+        <span>Hover to probe · Click any cell to pin</span>
+      </div>
+    </header>
+
+    <!-- Narrative Preset Bar -->
+    <section class="presets-bar" aria-label="Paper findings presets">
+      <span class="presets-label">Explore findings</span>
+      <div id="preset-chips" class="preset-chips"></div>
+    </section>
+
+    <!-- Main Interactive Atlas Card -->
+    <main class="atlas-card" aria-label="Interactive LLM representation explorer">
+      <!-- Toolbar Controls -->
+      <div class="toolbar">
+        <div class="control-group control-selects">
+          <label class="field">
+            <span class="field-label">Model or Group (A)</span>
+            <select id="select-primary" class="select-input"></select>
+          </label>
+
+          <label class="field">
+            <span class="field-label">Compare against (B)</span>
+            <select id="select-compare" class="select-input"></select>
+          </label>
+
+          <div id="compare-mode-wrap" class="field" hidden>
+            <span class="field-label">Comparison View</span>
+            <div class="segmented" role="group" aria-label="Comparison view mode">
+              <button type="button" class="seg-btn active" data-view-mode="diff">A − B Diff</button>
+              <button type="button" class="seg-btn" data-view-mode="side">Side-by-Side</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="control-group control-readout">
+          <div class="field">
+            <span class="field-label">Readout</span>
+            <div id="readout-tabs" class="segmented" role="tablist" aria-label="Readout family">
+              <button type="button" class="seg-btn active" data-readout="semantic" role="tab">Semantic</button>
+              <button type="button" class="seg-btn" data-readout="dense" role="tab">Dense</button>
+              <button type="button" class="seg-btn" data-readout="verbalize" role="tab">Verbalize</button>
+            </div>
+          </div>
+
+          <label class="field">
+            <span class="field-label">Metric</span>
+            <select id="select-metric" class="select-input select-compact"></select>
+          </label>
+
+          <div class="field">
+            <span class="field-label">Color Scale</span>
+            <div class="segmented" role="group" aria-label="Color scale mode">
+              <button type="button" class="seg-btn" data-scale="fixed" title="Shared range across models for direct comparison">Fixed</button>
+              <button type="button" class="seg-btn active" data-scale="auto" title="Auto-fit to active selection min/max">Auto</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contextual Takeaway / Active Description Banner -->
+      <div class="narrative-strip">
+        <div class="narrative-text">
+          <span id="narrative-tag" class="narrative-tag">Overview</span>
+          <p id="narrative-caption"></p>
+        </div>
+        <div class="narrative-actions">
+          <span id="pin-status" class="pin-pill" hidden>
+            <span id="pin-label">Pinned</span>
+            <button type="button" id="btn-unpin" class="pin-clear" title="Clear pinned cell">×</button>
+          </span>
+        </div>
+      </div>
+
+      <!-- Primary Computation Graph Stage (Single or A - B Diff) -->
+      <div id="stage-single" class="viz-stage">
+        <div class="viz-grid">
+          <!-- Top-left corner: axis orientation cue -->
+          <div class="corner-legend">
+            <div class="axis-cue">
+              <span class="cue-arrow">→</span>
+              <span>LLM depth ℓ/L</span>
+            </div>
+            <div class="axis-cue">
+              <span class="cue-arrow">↑</span>
+              <span>earlier tokens</span>
+            </div>
+            <div class="axis-cue">
+              <span class="cue-arrow">↓</span>
+              <span>later tokens</span>
+            </div>
+          </div>
+
+          <!-- Top marginal: depth profile -->
+          <div class="marginal-top-wrap">
+            <div class="panel-header">
+              <span class="panel-title">Depth Profile <span class="panel-sub">(mean across visual sequence)</span></span>
+              <span id="depth-marginal-stat" class="mono-stat"></span>
+            </div>
+            <svg id="svg-depth-marginal" class="marginal-svg" preserveAspectRatio="none"></svg>
+          </div>
+
+          <!-- Top-right corner: sequence gradient summary -->
+          <div class="corner-stat">
+            <span class="corner-stat-label">Seq Gradient (B − T)</span>
+            <span id="seq-bt-stat" class="corner-stat-value">—</span>
+            <span id="seq-slice-label" class="corner-stat-sub">depth avg</span>
+          </div>
+
+          <!-- Left Y-axis rail -->
+          <div class="y-axis-rail">
+            <div class="y-axis-title">Visual token sequence position</div>
+            <div class="y-ticks">
+              <span>0% <small>top</small></span>
+              <span>25%</span>
+              <span>50%</span>
+              <span>75%</span>
+              <span>100% <small>bot</small></span>
+            </div>
+          </div>
+
+          <!-- Center heatmap: X = LLM depth, Y = sequence position (0 top -> N-1 bottom) -->
+          <div class="heatmap-wrap" id="heatmap-container">
+            <canvas id="heatmap-canvas" class="heatmap-canvas"></canvas>
+            <svg id="heatmap-overlay" class="heatmap-overlay"></svg>
+            <div id="floating-tooltip" class="floating-tooltip" hidden></div>
+          </div>
+
+          <!-- Right marginal: sequence position profile -->
+          <div class="marginal-right-wrap">
+            <svg id="svg-seq-marginal" class="marginal-svg" preserveAspectRatio="none"></svg>
+          </div>
+
+          <!-- Bottom-left empty -->
+          <div class="bottom-spacer"></div>
+
+          <!-- Bottom X-axis ticks + colorbar -->
+          <div class="x-axis-footer">
+            <div id="x-ticks" class="x-ticks"></div>
+            <div class="x-axis-caption">
+              <span>Normalized LLM depth <strong>ℓ / L</strong> (computation flows left → right)</span>
+            </div>
+            <div class="colorbar-row">
+              <span id="cbar-min" class="mono-tick">0.00</span>
+              <div id="cbar-track" class="cbar-track">
+                <div id="cbar-marker" class="cbar-marker" hidden></div>
+              </div>
+              <span id="cbar-max" class="mono-tick">1.00</span>
+              <span id="cbar-label" class="cbar-label">Semantic Acc</span>
+            </div>
+          </div>
+
+          <!-- Bottom-right sequence axis caption -->
+          <div class="right-footer-note">
+            <span id="seq-marginal-caption">Profile at hovered depth</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Side-by-Side Compare Stage -->
+      <div id="stage-side" class="viz-stage side-stage" hidden>
+        <div class="side-grid">
+          <div class="side-pane">
+            <div class="side-pane-header">
+              <span class="side-badge badge-a">A</span>
+              <span id="side-title-a" class="side-title"></span>
+              <span id="side-stat-a" class="mono-stat"></span>
+            </div>
+            <div class="side-canvas-row">
+              <div class="y-ticks compact-y">
+                <span>0%</span>
+                <span>50%</span>
+                <span>100%</span>
+              </div>
+              <div class="heatmap-wrap side-heatmap-wrap" id="side-wrap-a">
+                <canvas id="side-canvas-a" class="heatmap-canvas"></canvas>
+                <svg id="side-overlay-a" class="heatmap-overlay"></svg>
+              </div>
+            </div>
+            <div id="side-xticks-a" class="x-ticks compact-x"></div>
+          </div>
+
+          <div class="side-pane">
+            <div class="side-pane-header">
+              <span class="side-badge badge-b">B</span>
+              <span id="side-title-b" class="side-title"></span>
+              <span id="side-stat-b" class="mono-stat"></span>
+            </div>
+            <div class="side-canvas-row">
+              <div class="y-ticks compact-y">
+                <span>0%</span>
+                <span>50%</span>
+                <span>100%</span>
+              </div>
+              <div class="heatmap-wrap side-heatmap-wrap" id="side-wrap-b">
+                <canvas id="side-canvas-b" class="heatmap-canvas"></canvas>
+                <svg id="side-overlay-b" class="heatmap-overlay"></svg>
+              </div>
+            </div>
+            <div id="side-xticks-b" class="x-ticks compact-x"></div>
+          </div>
+        </div>
+
+        <div class="colorbar-row side-colorbar">
+          <span id="side-cbar-min" class="mono-tick">0.00</span>
+          <div id="side-cbar-track" class="cbar-track"></div>
+          <span id="side-cbar-max" class="mono-tick">1.00</span>
+          <span id="side-cbar-label" class="cbar-label">Shared scale</span>
+        </div>
+      </div>
+
+      <!-- Bottom Synchronized Inspector Dock -->
+      <div class="inspector-dock">
+        <!-- Col 1: Active probe readouts across all 3 families -->
+        <div class="inspector-col">
+          <div class="inspector-header">
+            <span class="inspector-title">Cell Probe</span>
+            <span id="probe-coord" class="mono-chip">Mean across graph</span>
+          </div>
+          <div id="probe-headline" class="probe-headline"></div>
+          <div id="probe-triad" class="probe-triad"></div>
+        </div>
+
+        <!-- Col 2: Synchronized 2D spatial grid preview (Fig 1 Row 3 bridge) -->
+        <div class="inspector-col inspector-spatial">
+          <div class="inspector-header">
+            <span class="inspector-title">2D Spatial Slice</span>
+            <span id="spatial-depth-chip" class="mono-chip">50% depth</span>
+          </div>
+          <div class="spatial-body">
+            <div class="spatial-canvas-box">
+              <canvas id="spatial-canvas" width="128" height="128"></canvas>
+              <div id="spatial-row-band" class="spatial-row-band" hidden></div>
+            </div>
+            <div class="spatial-meta">
+              <p id="spatial-desc">
+                Image-grid view (as in Fig. 1, Row 3) at the active LLM depth. The highlighted band marks the hovered sequence row.
+              </p>
+              <div id="spatial-row-stat" class="mono-stat-block"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Col 3: Architecture metadata & group member drill-down -->
+        <div class="inspector-col inspector-arch">
+          <div class="inspector-header">
+            <span class="inspector-title">Architecture &amp; Scope</span>
+            <span id="arch-count-chip" class="mono-chip">1 model</span>
+          </div>
+          <div id="arch-tags" class="arch-tags"></div>
+          <div id="arch-members" class="arch-members"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Editorial Notes & Protocol Summary -->
+    <section class="editorial-section">
+      <div class="editorial-grid">
+        <article class="note-card">
+          <span class="note-kicker">01 · Recognize</span>
+          <h2>Semantic Probe</h2>
+          <p>
+            Multinomial logistic probe over COCO instance mask labels (background excluded, ≥50% cell coverage).
+            <strong>Per-Cell Accuracy</strong> mirrors Fig. 1 Row 3; <strong>Local Margin</strong>
+            (<code>within_acc − within_major</code>) isolates spatially localized recognition above image-level majority guessing.
+          </p>
+        </article>
+
+        <article class="note-card">
+          <span class="note-kicker">02 · Reconstruct</span>
+          <h2>Dense Ridge Probe</h2>
+          <p>
+            Closed-form L2-regularized linear reconstruction from visual tokens back to image pixels, decomposed into
+            <strong>Cell-Mean RGB R²</strong> (coarse color &amp; layout) and <strong>Residual Detail R²</strong>
+            (within-cell high-frequency texture discarded by ViT encoders but retained at early encoder-free layers).
+          </p>
+        </article>
+
+        <article class="note-card">
+          <span class="note-kicker">03 · Verbalize</span>
+          <h2>Logit &amp; Text-Tuned Lens</h2>
+          <p>
+            Projects visual hidden states through the LLM unembedding matrix (<strong>Logit Lens</strong>) or a
+            caption-trained affine translator (<strong>Text Lens</strong>), measuring top-5 hit rate on ground-truth
+            COCO object names and synonyms.
+          </p>
+        </article>
+      </div>
+
+      <footer class="site-footer">
+        <div class="footer-left">
+          <strong>Data provenance:</strong> Rescored from frozen Protocol v2 probes (<code>probes.pt</code>) on COCO val2017 test (<code>split_seed=0</code>, <code>n=1,000</code> images, 24 normalized 1D visual-token sequence bins). Script: <code>docs/scripts/rescore_atlas.py</code>.
+        </div>
+        <div class="footer-right">
+          <span>VLViz · Protocol v2</span>
+        </div>
+      </footer>
+    </section>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

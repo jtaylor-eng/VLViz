@@ -1,0 +1,118 @@
+{
+  "images": [
+    {
+      "id": "motorcycle",
+      "title": "Motorcycle & Riders",
+      "subtitle": "COCO val2017 test \u00b7 #291791",
+      "source": "coco_test",
+      "coco_id": 291791,
+      "file": null,
+      "display": "images/motorcycle.jpg",
+      "target224": "images/motorcycle_target224.webp",
+      "width": 640,
+      "height": 499,
+      "tags": [
+        "person",
+        "motorcycle",
+        "backpack",
+        "handbag"
+      ],
+      "note": "Prelim Fig. 2 anchor: overlapping foreground objects spanning all rows."
+    },
+    {
+      "id": "laptop",
+      "title": "Laptop & Lunch Desk",
+      "subtitle": "COCO val2017 test \u00b7 #248314",
+      "source": "coco_test",
+      "coco_id": 248314,
+      "file": null,
+      "display": "images/laptop.jpg",
+      "target224": "images/laptop_target224.webp",
+      "width": 640,
+      "height": 480,
+      "tags": [
+        "laptop",
+        "keyboard",
+        "mouse",
+        "bowl",
+        "spoon",
+        "bottle",
+        "chair"
+      ],
+      "note": "Prelim Fig. 6 anchor: cluttered desk contrasting coarse RGB color vs. semantic identity."
+    },
+    {
+      "id": "nyc_bus",
+      "title": "NYC Street & Bus",
+      "subtitle": "COCO val2017 test \u00b7 #373353",
+      "source": "coco_test",
+      "coco_id": 373353,
+      "file": null,
+      "display": "images/nyc_bus.jpg",
+      "target224": "images/nyc_bus_target224.webp",
+      "width": 640,
+      "height": 428,
+      "tags": [
+        "bus",
+        "car",
+        "person",
+        "traffic light",
+        "backpack",
+        "handbag"
+      ],
+      "note": "Multi-scale urban street scene spanning top-to-bottom sequence rows."
+    },
+    {
+      "id": "cat_dog",
+      "title": "Dog & Cat on Couch",
+      "subtitle": "COCO val2017 test \u00b7 #219578",
+      "source": "coco_test",
+      "coco_id": 219578,
+      "file": null,
+      "display": "images/cat_dog.jpg",
+      "target224": "images/cat_dog_target224.webp",
+      "width": 640,
+      "height": 427,
+      "tags": [
+        "dog",
+        "cat",
+        "couch"
+      ],
+      "note": "Classic two-object localization contrast (dog left, cat right)."
+    },
+    {
+      "id": "mandrill",
+      "title": "Mandrill (USC-SIPI)",
+      "subtitle": "Classic CV Benchmark (External)",
+      "source": "external",
+      "coco_id": null,
+      "file": "images/mandrill.jpg",
+      "display": "images/mandrill.jpg",
+      "target224": "images/mandrill_target224.webp",
+      "width": 512,
+      "height": 512,
+      "tags": [
+        "high-freq texture",
+        "color"
+      ],
+      "note": "High-frequency fur & whiskers stress-testing dense mean color vs. residual detail."
+    },
+    {
+      "id": "apple_ipod",
+      "title": "Apple / \"iPod\" Attack",
+      "subtitle": "Typographic Attack (External)",
+      "source": "external",
+      "coco_id": null,
+      "file": "images/apple_ipod.jpg",
+      "display": "images/apple_ipod.jpg",
+      "target224": "images/apple_ipod_target224.webp",
+      "width": 640,
+      "height": 640,
+      "tags": [
+        "apple",
+        "text: iPod"
+      ],
+      "note": "Classic multimodal typographic attack contrasting visual semantics vs. unembedded text."
+    }
+  ]
+}

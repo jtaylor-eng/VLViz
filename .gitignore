@@ -10,7 +10,7 @@ wheels/
 .venv
 
 #large pdfs
-/context/model_refs/ 
+/context/ 
 COCO2017VAL/
 runs/
 worktrees/
