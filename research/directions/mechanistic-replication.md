@@ -8,16 +8,20 @@ cluster: pitzer
 status: active
 wake: on_jobs
 budget_gpu_hours: 10
-spent_gpu_hours: 0.03
+spent_gpu_hours: 0.12
 max_jobs_in_flight: 4
 jobs:
-- '58546508'
-- '58546509'
+- '58546915'
+- '58546916'
+- '58546917'
+- '58546918'
 jobs_archived:
 - '58545417'
 - '58545418'
-last_wake: '2026-12-22T15:02:00'
-next_id: 3
+- '58546508'
+- '58546509'
+last_wake: '2026-12-22T15:36:00'
+next_id: 7
 backend: null
 model: null
 effort: null
@@ -85,3 +89,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-12-22  created dormant targeting Pitzer V100-32GB + desktop 2B (ICML P0.2: Chameleon VQ + Qwen3-2B/8B DeepStack replication & recovery dissection)
 2026-12-22 14:07  e001 submitted 58545417,58545418 (Pitzer gpudebug-exp V100-32GB fp16 parity smokes: Chameleon-7B + Qwen3-VL-2B/8B)
 2026-12-22 15:02  e001 failed (cham llm.32 fp16 overflow; qwen3 transformers-4.57 in-place _deepstack_process) | e002 submitted 58546508,58546509 (cham fp32_from=12; qwen3 out-of-place deepstack fix)
+2026-12-22 15:36  e002 done (0 NaN, cham llm.32 parity +0.0002, 2B/8B hooks+parity pass, 2B preview pD 0.67->0.07) | e003-e006 submitted 58546915,58546916,58546917,58546918 (full Track A cham vq_decomp+MLP & Track B 2B+8B dissection)
