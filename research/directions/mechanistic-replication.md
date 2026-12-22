@@ -1,6 +1,7 @@
 ---
 slug: mechanistic-replication
-title: "Do discrete-code perceptual contextualization and DeepStack representational recovery replicate on independent checkpoints?"
+title: Do discrete-code perceptual contextualization and DeepStack representational
+  recovery replicate on independent checkpoints?
 project: vlviz
 type: direction
 cluster: pitzer
@@ -9,10 +10,12 @@ wake: on_jobs
 budget_gpu_hours: 10
 spent_gpu_hours: 0
 max_jobs_in_flight: 4
-jobs: []
+jobs:
+  - "58545417"
+  - "58545418"
 jobs_archived: []
-last_wake: null
-next_id: 1
+last_wake: "2026-12-22T14:07:00"
+next_id: 2
 backend: null
 model: null
 effort: null
@@ -78,3 +81,4 @@ Settled when `research/experiments/mechanistic-replication/REPORT.md` completes 
 ## Log
 One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobids> | eNNN done <metric> | paused: <reason>`
 2026-12-22  created dormant targeting Pitzer V100-32GB + desktop 2B (ICML P0.2: Chameleon VQ + Qwen3-2B/8B DeepStack replication & recovery dissection)
+2026-12-22 14:07  e001 submitted 58545417,58545418 (Pitzer gpudebug-exp V100-32GB fp16 parity smokes: Chameleon-7B + Qwen3-VL-2B/8B)
