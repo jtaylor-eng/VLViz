@@ -1,0 +1,55 @@
+{
+  "source_job": "58546916",
+  "source_log": "/fs/scratch/PAS2836/jacktaylor/vlviz_runs/logs/mr_e004_cham_mlp_58546916.log",
+  "status": "partial_timeout_after_5_of_6_sites",
+  "model": "chameleon_7b",
+  "fp32_from": 12,
+  "split_seed": 0,
+  "n_images": {"train": 3000, "val": 1000, "test": 1000},
+  "patch": 7,
+  "n_tok": 1024,
+  "nan_inf_total": 0,
+  "cache_img_per_s": 1.06,
+  "sites": {
+    "vq.0": {
+      "dim": 256,
+      "detail_ridge": {"r2_detail": 0.1219, "lambda": 1e-06},
+      "detail_mlp": {"r2_detail": 0.1404, "lr": 0.001},
+      "mlp_minus_ridge": 0.0185,
+      "ref_ascend_bf16_r2_detail": 0.1223,
+      "site_walltime_s": 221.2
+    },
+    "vq_quant": {
+      "dim": 256,
+      "detail_ridge": {"r2_detail": 0.0628, "lambda": 1e-06},
+      "detail_mlp": {"r2_detail": 0.0646, "lr": 0.0003},
+      "mlp_minus_ridge": 0.0018,
+      "ref_ascend_bf16_r2_detail": null,
+      "site_walltime_s": 191.9
+    },
+    "llm.0": {
+      "dim": 4096,
+      "detail_ridge": {"r2_detail": 0.0645, "lambda": 1.0},
+      "detail_mlp": {"r2_detail": 0.0640, "lr": 0.0001},
+      "mlp_minus_ridge": -0.0005,
+      "ref_ascend_bf16_r2_detail": 0.0644,
+      "site_walltime_s": 1483.4
+    },
+    "llm.8": {
+      "dim": 4096,
+      "detail_ridge": {"r2_detail": 0.3010, "lambda": 0.01},
+      "detail_mlp": {"r2_detail": 0.4265, "lr": 0.0001},
+      "mlp_minus_ridge": 0.1256,
+      "ref_ascend_bf16_r2_detail": 0.3005,
+      "site_walltime_s": 1217.9
+    },
+    "llm.16": {
+      "dim": 4096,
+      "detail_ridge": {"r2_detail": 0.3443, "lambda": 1e-05},
+      "detail_mlp": {"r2_detail": 0.4753, "lr": 0.0003},
+      "mlp_minus_ridge": 0.1310,
+      "ref_ascend_bf16_r2_detail": 0.3442,
+      "site_walltime_s": 1673.8
+    }
+  }
+}
