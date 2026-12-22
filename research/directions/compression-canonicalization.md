@@ -5,17 +5,17 @@ title: Do InternVL3.5-8B-Flash LLM layers geometrically canonicalize distinct 25
 project: vlviz
 type: direction
 cluster: pitzer
-status: active
+status: paused
 wake: on_jobs
 budget_gpu_hours: 4
-spent_gpu_hours: 0.02
+spent_gpu_hours: 0.75
 max_jobs_in_flight: 4
-jobs:
-- '58546441'
+jobs: []
 jobs_archived:
 - '58545246'
-last_wake: '2026-12-22T14:57:00'
-next_id: 3
+- '58546441'
+last_wake: '2026-12-22T15:52:00'
+next_id: 4
 backend: null
 model: null
 effort: null
@@ -68,3 +68,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-12-22  created dormant targeting Pitzer V100-32GB (ICML P0.1: Axis 4 activation canonicalization audit)
 2026-12-22 13:57  e001 submitted 58545246 (gpudebug-exp V100-32GB fp16 50-img parity smoke, torch 2.7.1+cu126 sm_70)
 2026-12-22 14:57  e001 done 0_nan/max_dcos_ln=0.0066/1.165_img_s (3/3 hits, 0.02 GPU-h); e002 submitted 58546441 (gpu-exp 1k-img full activation canonicalization audit)
+2026-12-22 15:52  e002 done G64_LN=0.374->0.869/llm0_cn_r2m=-223.4/aff_r2m=+0.442/llm0_cn_acc=0.244/proc=0.544/aff=0.647/max_dcos_ln=0.00066 (0.73 GPU-h); e003 done 2 PNGs + REPORT.md (0.0 GPU-h); paused: settled (all 4 goal metrics + figures + REPORT.md complete at 0.75/4.0 GPU-h)
