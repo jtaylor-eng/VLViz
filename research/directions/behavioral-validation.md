@@ -8,11 +8,10 @@ cluster: pitzer
 status: active
 wake: on_jobs
 budget_gpu_hours: 14
-spent_gpu_hours: 1.01
+spent_gpu_hours: 4.45
 max_jobs_in_flight: 4
 jobs:
 - 58546563
-- 58546564
 - 58546565
 - 58547069
 jobs_archived:
@@ -23,7 +22,8 @@ jobs_archived:
 - 58546296
 - 58546297
 - 58546566
-last_wake: 2026-12-22 15:36:00
+- 58546564
+last_wake: 2026-12-22 16:22:00
 next_id: 7
 backend: null
 model: null
@@ -93,3 +93,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-12-22 14:40  e001 failed (torch 2.15+cu132 lacks sm_70); installed torch 2.7.1+cu126 in 3 Pitzer venvs; e002 submitted 58546295,58546296,58546297
 2026-12-22 15:07  e002 done (Qwen3-VL & InternVL3.5 fp16 0 NaNs 0.78/0.82; Mono base fp16 overflow 50/50 NaNs, ffn16 0 NaNs 0.74 COCO); submitted e003 (58546563,58546564), e004 (58546565), e005 fp32 smoke (58546566)
 2026-12-22 15:36  e005 done (Mono fp32 smoke 0 NaNs: base 0.76 OCR / 0.82 COCO vs ffn16 0.34 OCR / 0.74 COCO, open_name 0.526->0.316); e006 submitted 58547069 (Mono fp32 full 4-cond 1k+1k)
+2026-12-22 16:22  e003 part b (58546564) done (0.96 GPU-h, 0 NaNs: mean_ds2 0.829 OCR / 0.862 COCO, mean_all 0.818 OCR / 0.861 COCO; Digit String 0.72->0.54); awaiting 58546563, 58546565, 58547069
