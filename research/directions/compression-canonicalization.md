@@ -1,6 +1,7 @@
 ---
 slug: compression-canonicalization
-title: "Do InternVL3.5-8B-Flash LLM layers geometrically canonicalize distinct 256-token and 64-token activation subspaces?"
+title: Do InternVL3.5-8B-Flash LLM layers geometrically canonicalize distinct 256-token
+  and 64-token activation subspaces?
 project: vlviz
 type: direction
 cluster: pitzer
@@ -9,10 +10,11 @@ wake: on_jobs
 budget_gpu_hours: 4
 spent_gpu_hours: 0
 max_jobs_in_flight: 4
-jobs: []
+jobs:
+  - '58545246'
 jobs_archived: []
-last_wake: null
-next_id: 1
+last_wake: '2026-12-22T13:57:00'
+next_id: 2
 backend: null
 model: null
 effort: null
@@ -63,3 +65,4 @@ In Axis 4 (`token-compression e006`), linear probe weights fit on `force_256` vs
 ## Log
 One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobids> | eNNN done <metric> | paused: <reason>`
 2026-12-22  created dormant targeting Pitzer V100-32GB (ICML P0.1: Axis 4 activation canonicalization audit)
+2026-12-22 13:57  e001 submitted 58545246 (gpudebug-exp V100-32GB fp16 50-img parity smoke, torch 2.7.1+cu126 sm_70)
