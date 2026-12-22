@@ -10,7 +10,9 @@ wake: on_jobs
 budget_gpu_hours: 14
 spent_gpu_hours: 5.15
 max_jobs_in_flight: 4
-jobs: []
+jobs:
+- 58548522
+- 58548523
 jobs_archived:
 - 58545182
 - 58545183
@@ -23,8 +25,8 @@ jobs_archived:
 - 58546563
 - 58546565
 - 58547069
-last_wake: 2026-12-22 16:45:00
-next_id: 7
+last_wake: 2026-12-22 17:20:00
+next_id: 8
 backend: null
 model: null
 effort: null
@@ -95,3 +97,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-12-22 15:36  e005 done (Mono fp32 smoke 0 NaNs: base 0.76 OCR / 0.82 COCO vs ffn16 0.34 OCR / 0.74 COCO, open_name 0.526->0.316); e006 submitted 58547069 (Mono fp32 full 4-cond 1k+1k)
 2026-12-22 16:22  e003 part b (58546564) done (0.96 GPU-h, 0 NaNs: mean_ds2 0.829 OCR / 0.862 COCO, mean_all 0.818 OCR / 0.861 COCO; Digit String 0.72->0.54); awaiting 58546563, 58546565, 58547069
 2026-12-22 16:45  e003 done (2.36 GPU-h, 0 NaNs: base 0.831 vs ds0/1/2 0.829/0.827/0.829 vs all 0.818 OCR, TextRec+HMER -5.0pp p=8.2e-4, Digit String -20pp, COCO 0.863->0.861); e004 done (1.44 GPU-h, 0 NaNs: f256 0.821 vs f64 0.759 -6.2pp p=5.8e-11 vs router 0.812 85.5% rec, COCO 0.856/0.844/0.851 -39.4% tok); awaiting 58547069 (e006)
+2026-12-22 17:20  e006 done (1.13 GPU-h, 0 NaNs, 5/5 hits: Mono base 0.705 vs L16 0.339 [-36.6pp p=4.8e-89] vs L12 0.029 vs L8 0.009 OCR; COCO 0.808->0.742->0.443->0.338; L16 binary -0.33pp p=0.50 vs open_name -16.0pp p=2.1e-11 despite llm.24 F1 +0.123); submitted e007 (58548522,58548523: Qwen3-VL untruncated Doc-VQA max_new_tokens=256)
