@@ -1,0 +1,67 @@
+{
+  "model": "qwen3vl_8b",
+  "dtype": "float16",
+  "split_seed": 0,
+  "limit": null,
+  "llm0_mean_norm": 10.83637809753418,
+  "interventions": {
+    "model": "qwen3vl_8b",
+    "git_sha": "5b99e4af31447ee059af72f4dc2c220168416443",
+    "probes_path": "/fs/scratch/PAS2836/jacktaylor/vlviz_runs/qwen3vl_8b/baseline/e002_base_s0/probes.pt",
+    "split": "test",
+    "split_seed": 0,
+    "limit": null,
+    "n_total": 1000,
+    "n_paired": 987,
+    "n_singletons_excluded": 13,
+    "n_paired_buckets": 35,
+    "conditions": [
+      "none",
+      "patch_ds_all",
+      "patch_llm0_only",
+      "patch_ds_all_self_after_3",
+      "none_self_after_3",
+      "mean_llm0"
+    ],
+    "sites": [
+      "pre.0",
+      "llm.0",
+      "llm.1",
+      "llm.2",
+      "llm.3",
+      "llm.4",
+      "llm.5",
+      "llm.9",
+      "llm.14",
+      "llm.18",
+      "llm.23",
+      "llm.27",
+      "llm.32",
+      "llm.36"
+    ],
+    "patch_llm": 14,
+    "used_visual_only": true,
+    "visual_vs_forward_max_abs_diff": 0.0,
+    "merger_vs_llm0_max_abs_diff": 0.0,
+    "verify": {
+      "upstream_patch_ds_all": 0.0,
+      "patch_llm0_only_vs_donor": 0.0,
+      "self_after_3_pre3_diff": 0.0
+    },
+    "nan_inf_count": 0,
+    "n_csv_rows": 4008,
+    "walltime_s": 2972.2,
+    "peak_gpu_gb": 19.82
+  },
+  "retrained_sites": [
+    "llm.1",
+    "llm.2",
+    "llm.3",
+    "llm.5",
+    "llm.9",
+    "llm.18",
+    "llm.36"
+  ],
+  "retrained_solve_walltime_s": 954.2,
+  "walltime_s": 5146.8
+}
