@@ -53,10 +53,18 @@ def git_sha(repo: Path) -> str:
         return "unknown"
 
 
-def load_ocrbench_items(ocr_dir: Path, stratified_limit: int = 0) -> list[dict]:
+def load_ocrbench_items(
+    ocr_dir: Path, stratified_limit: int = 0, categories: list[str] | None = None
+) -> list[dict]:
     items = [json.loads(line) for line in (ocr_dir / "items.jsonl").read_text().splitlines() if line.strip()]
     for it in items:
         it["abs_image_path"] = str(ocr_dir / it["image_path"])
+    if categories:
+        allowed = set(categories)
+        unknown = allowed - set(OCRBENCH_CATEGORIES)
+        if unknown:
+            raise ValueError(f"Unknown --ocr-categories: {sorted(unknown)}")
+        items = [it for it in items if it["question_type"] in allowed]
     if stratified_limit <= 0 or stratified_limit >= len(items):
         return items
 
@@ -665,6 +673,12 @@ def main() -> None:
     ap.add_argument("--max-new-tokens-coco", type=int, default=32)
     ap.add_argument("--limit", type=int, default=0, help="Limit COCO VQA items (0=all 1000)")
     ap.add_argument("--stratified-ocr-limit", type=int, default=0, help="Stratified OCRBench limit (0=all 1000)")
+    ap.add_argument(
+        "--ocr-categories",
+        type=str,
+        default="",
+        help="Optional comma-separated OCRBench question_type filter (empty=all 10 categories)",
+    )
     ap.add_argument("--check-ds-means-parity", action="store_true")
     ap.add_argument("--resume", action="store_true")
     args = ap.parse_args()
@@ -698,9 +712,12 @@ def main() -> None:
     benchmarks = [b.strip() for b in args.benchmarks.split(",") if b.strip()]
     conditions = [c.strip() for c in args.conditions.split(",") if c.strip()]
 
+    ocr_cats = [c.strip() for c in args.ocr_categories.split(",") if c.strip()]
     items_by_bench = {}
     if "ocrbench" in benchmarks:
-        items_by_bench["ocrbench"] = load_ocrbench_items(ocr_dir, stratified_limit=args.stratified_ocr_limit)
+        items_by_bench["ocrbench"] = load_ocrbench_items(
+            ocr_dir, stratified_limit=args.stratified_ocr_limit, categories=ocr_cats or None
+        )
     if "coco_vqa" in benchmarks:
         items_by_bench["coco_vqa"] = load_coco_vqa_items(args.coco_vqa_json, coco_root, limit=args.limit)
 

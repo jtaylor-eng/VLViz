@@ -8,10 +8,9 @@ cluster: pitzer
 status: active
 wake: on_jobs
 budget_gpu_hours: 14
-spent_gpu_hours: 5.09
+spent_gpu_hours: 5.15
 max_jobs_in_flight: 4
-jobs:
-- 58547069
+jobs: []
 jobs_archived:
 - 58545182
 - 58545183
@@ -23,6 +22,7 @@ jobs_archived:
 - 58546564
 - 58546563
 - 58546565
+- 58547069
 last_wake: 2026-12-22 16:45:00
 next_id: 7
 backend: null
