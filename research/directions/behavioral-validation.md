@@ -1,6 +1,7 @@
 ---
 slug: behavioral-validation
-title: "Do VLViz internal perceptual readouts causally predict downstream OCR and VQA performance under same-weights interventions?"
+title: Do VLViz internal perceptual readouts causally predict downstream OCR and VQA
+  performance under same-weights interventions?
 project: vlviz
 type: direction
 cluster: pitzer
@@ -9,10 +10,10 @@ wake: on_jobs
 budget_gpu_hours: 14
 spent_gpu_hours: 0
 max_jobs_in_flight: 4
-jobs: []
+jobs: [58545182, 58545183, 58545184]
 jobs_archived: []
-last_wake: null
-next_id: 1
+last_wake: 2026-12-22T13:50:00
+next_id: 2
 backend: null
 model: null
 effort: null
@@ -77,3 +78,4 @@ Linear probe recoverability does not automatically imply computational use. Thre
 ## Log
 One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobids> | eNNN done <metric> | paused: <reason>`
 2026-12-22  created dormant targeting Pitzer V100-32GB + desktop 2B (ICML P0.3: same-weights causal behavioral validation on OCRBench + area-stratified COCO VQA)
+2026-12-22 13:50  e001 submitted 58545182,58545183,58545184 (3x Pitzer gpudebug-exp V100-32GB fp16 50-item OCRBench + COCO VQA smokes)
