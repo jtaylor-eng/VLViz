@@ -36,10 +36,27 @@ export PYTHONUNBUFFERED=1
 SCRIPT_DIR="$REPO/research/experiments/behavioral-validation"
 OUT_DIR="$SCRATCH/vlviz_runs/behavioral_validation/$OUT_TAG"
 COCO_VQA_JSON="$SCRIPT_DIR/coco_vqa_s0.json"
-PYTHON="$REPO/models/$MODEL/.venv/bin/python"
+DEFAULT_VENV_ROOT="$SCRATCH/wt/vlviz/behavioral-validation"
+if [ -x "$REPO/models/$MODEL/.venv/bin/python" ]; then
+  PYTHON="$REPO/models/$MODEL/.venv/bin/python"
+elif [ -n "${VENV_ROOT:-}" ] && [ -x "$VENV_ROOT/models/$MODEL/.venv/bin/python" ]; then
+  PYTHON="$VENV_ROOT/models/$MODEL/.venv/bin/python"
+else
+  PYTHON="$DEFAULT_VENV_ROOT/models/$MODEL/.venv/bin/python"
+fi
+export PYTHONPATH="$REPO/src:${PYTHONPATH:-}"
 
 test -x "$PYTHON" || { echo "missing venv python: $PYTHON"; exit 1; }
 test -f "$COCO_VQA_JSON" || { echo "missing COCO VQA json: $COCO_VQA_JSON"; exit 1; }
+
+"$PYTHON" -c '
+import torch
+cc = torch.cuda.get_device_capability(0)
+archs = torch.cuda.get_arch_list()
+print(f"torch={torch.__version__} device={torch.cuda.get_device_name(0)} cc={cc} archs={archs}", flush=True)
+tag = f"sm_{cc[0]}{cc[1]}"
+assert any(tag in a for a in archs), f"torch {torch.__version__} lacks {tag} kernel support: {archs}"
+'
 
 WORKDIR=${TMPDIR:-/tmp}
 cd "$WORKDIR"
