@@ -8,18 +8,22 @@ cluster: pitzer
 status: active
 wake: on_jobs
 budget_gpu_hours: 14
-spent_gpu_hours: 0.03
+spent_gpu_hours: 0.19
 max_jobs_in_flight: 4
 jobs:
-- 58546295
-- 58546296
-- 58546297
+- 58546563
+- 58546564
+- 58546565
+- 58546566
 jobs_archived:
 - 58545182
 - 58545183
 - 58545184
-last_wake: 2026-12-22 14:40:00
-next_id: 3
+- 58546295
+- 58546296
+- 58546297
+last_wake: 2026-12-22 15:07:00
+next_id: 6
 backend: null
 model: null
 effort: null
@@ -86,3 +90,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-12-22  created dormant targeting Pitzer V100-32GB + desktop 2B (ICML P0.3: same-weights causal behavioral validation on OCRBench + area-stratified COCO VQA)
 2026-12-22 13:50  e001 submitted 58545182,58545183,58545184 (3x Pitzer gpudebug-exp V100-32GB fp16 50-item OCRBench + COCO VQA smokes)
 2026-12-22 14:40  e001 failed (torch 2.15+cu132 lacks sm_70); installed torch 2.7.1+cu126 in 3 Pitzer venvs; e002 submitted 58546295,58546296,58546297
+2026-12-22 15:07  e002 done (Qwen3-VL & InternVL3.5 fp16 0 NaNs 0.78/0.82; Mono base fp16 overflow 50/50 NaNs, ffn16 0 NaNs 0.74 COCO); submitted e003 (58546563,58546564), e004 (58546565), e005 fp32 smoke (58546566)
