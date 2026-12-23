@@ -61,7 +61,7 @@ def plot_b1_2b_replication() -> None:
     ax.legend(fontsize=7.8, loc="upper right", frameon=True, framealpha=0.9)
     ax.annotate("llm.3: 0.709", xy=(3, 0.7092), xytext=(6.5, 0.74),
                 arrowprops=dict(arrowstyle="->", color="#d62728", lw=1.0), fontsize=8.2, color="#d62728", fontweight="bold")
-    ax.annotate("llm.28: 0.069", xy=(28, 0.0691), xytext=(17.5, 0.24),
+    ax.annotate("llm.28: 0.069", xy=(28, 0.0691), xytext=(19.2, 0.30),
                 arrowprops=dict(arrowstyle="->", color="#d62728", lw=1.0), fontsize=8.2, color="#d62728", fontweight="bold")
 
     # Panel B: Dual dissociation at llm.1 (dense detail vs semantic) + patch_ds_all dense

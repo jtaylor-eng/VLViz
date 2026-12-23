@@ -1,0 +1,80 @@
+{
+  "model": "chameleon_7b",
+  "site": "llm.32",
+  "fp32_from": 12,
+  "split_seed": 0,
+  "n_images": {
+    "train": 3000,
+    "val": 1000,
+    "test": 1000
+  },
+  "patch": 7,
+  "grid": 32,
+  "n_tok": 1024,
+  "dim": 4096,
+  "nan_inf_total": 0,
+  "max_abs": 273963.16,
+  "cache_walltime_s": 4737.4,
+  "peak_cache_gpu_gb": 21.66,
+  "ref_ascend_bf16_r2_detail": 0.11597202664988682,
+  "detail_ridge": {
+    "r2_detail": 0.12440781840485704,
+    "lambda": 1e-06,
+    "spatial": {
+      "tok0": 0.021844362508426585,
+      "top_row": 0.09677405907037695,
+      "left_col": 0.13358781903291628,
+      "right_edge": -0.023921721967356868,
+      "interior": 0.12928758338430135
+    }
+  },
+  "next_patch_detail_ridge": {
+    "r2_detail_all_t_plus_1": 0.15532026810979527,
+    "r2_detail_same_row_t_plus_1": 0.15615043151813301,
+    "r2_detail_right_edge_t_plus_1": 0.12790426869542748,
+    "lambda": 1e-06
+  },
+  "ridge_walltime_s": 55.6,
+  "detail_mlp": {
+    "r2_detail": 0.10531606995614684,
+    "lr": 0.0003,
+    "train_on_gpu": true,
+    "spatial": {
+      "tok0": 0.11251945416266973,
+      "top_row": 0.13128997309904744,
+      "left_col": 0.1278145934877407,
+      "right_edge": -0.048706204970871525,
+      "interior": 0.10859651918385216
+    },
+    "per_lr": {
+      "0.0001": {
+        "val_mse": 0.007787154826988168,
+        "best_epoch": 40,
+        "epochs_run": 40,
+        "walltime_s": 522.1
+      },
+      "0.0003": {
+        "val_mse": 0.007715048283946757,
+        "best_epoch": 40,
+        "epochs_run": 40,
+        "walltime_s": 522.2
+      },
+      "0.001": {
+        "val_mse": 0.00813686195036181,
+        "best_epoch": 9,
+        "epochs_run": 15,
+        "walltime_s": 196.0
+      },
+      "0.003": {
+        "val_mse": 0.008140243711925689,
+        "best_epoch": 9,
+        "epochs_run": 15,
+        "walltime_s": 195.9
+      }
+    }
+  },
+  "mlp_minus_ridge": -0.0190917484487102,
+  "mlp_walltime_s": 1455.5,
+  "peak_mlp_gpu_gb": 25.96,
+  "walltime_s": 6250.1
+}

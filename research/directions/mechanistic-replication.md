@@ -5,13 +5,12 @@ title: Do discrete-code perceptual contextualization and DeepStack representatio
 project: vlviz
 type: direction
 cluster: pitzer
-status: active
+status: paused
 wake: on_jobs
 budget_gpu_hours: 10
-spent_gpu_hours: 7.1
+spent_gpu_hours: 8.84
 max_jobs_in_flight: 4
-jobs:
-- '58549588'
+jobs: []
 jobs_archived:
 - '58545417'
 - '58545418'
@@ -21,7 +20,8 @@ jobs_archived:
 - '58546916'
 - '58546917'
 - '58546918'
-last_wake: '2026-12-22T18:27:00'
+- '58549588'
+last_wake: '2026-12-22T20:28:00'
 next_id: 8
 backend: null
 model: null
@@ -93,3 +93,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-12-22 15:36  e002 done (0 NaN, cham llm.32 parity +0.0002, 2B/8B hooks+parity pass, 2B preview pD 0.67->0.07) | e003-e006 submitted 58546915,58546916,58546917,58546918 (full Track A cham vq_decomp+MLP & Track B 2B+8B dissection)
 2026-12-22 17:08  e003,e005,e006 done (cham attn_share 100.2-103.2%; 2B/8B B1+B2 all 14/14 preds HIT: orthogonal host survival F1=0.564/0.596 cos=+0.027/+0.029, mirror patch_llm0 pD->0.944/0.924, self_after_3 74.3/81.9% raw & 87.5/88.7% adj recovery) | waiting on e004 (58546916) before Track A fig & REPORT.md
 2026-12-22 18:27  e004 failed (TIMEOUT 2.75h after 5/6 sites: vq.0/vq_quant/llm.0/8/16 MLP = 0.140/0.065/0.064/0.427/0.475, llm.32 cut off) | e007 submitted 58549588 (single-site llm.32 MLP + GPU-resident X_train + t+1 shift ridge, est 1.62 GPU-h)
+2026-12-22 20:28  e007 done (1.74 GPU-h, 0 NaN; cham llm.32 detail_ridge=0.1244, detail_mlp=0.1053 [-77.8% genuine erasure vs Janus 98.1% retention], t+1 same_row=0.1562 > t, right_edge t=-0.024 -> t+1=+0.128) | paused: direction settled (Track A + Track B complete, 8/8 brief preds HIT, REPORT.md & 3 figures written, 8.84/10.0 GPU-h)
